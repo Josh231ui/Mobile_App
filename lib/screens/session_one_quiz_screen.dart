@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../data/content.dart';
+import '../services/online_service.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/environment_background.dart';
 import '../widgets/session_page_navigation.dart';
+import 'teacher_challenge_play_screen.dart';
 
+/// Session 1 quiz, styled like the Acceleration Rush game board: bright sky
+/// blue panels, playing-card sections, lettered answer tiles and a starred
+/// result card.
 class SessionOneQuizScreen extends StatefulWidget {
   const SessionOneQuizScreen({super.key});
 
@@ -14,8 +19,37 @@ class SessionOneQuizScreen extends StatefulWidget {
   State<SessionOneQuizScreen> createState() => _SessionOneQuizScreenState();
 }
 
+const _quizBlue = Color(0xFF1E88E5);
+const _quizDeep = Color(0xFF0B4EA2);
+const _quizSky = Color(0xFF6EC1F0);
+const _quizInk = Color(0xFF0B1F4B);
+
 class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
   final List<Quiz> _questions = List<Quiz>.of(sessionQuizzes[1]!);
+  late final List<int?> _picks = List<int?>.filled(_questions.length, null);
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkTeacherChallenges();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Teacher-made challenges replace the built-in quiz for this session.
+  void _checkTeacherChallenges() async {
+    final s = OnlineService.I.student;
+    if (s == null) return;
+    final list = await OnlineService.I.challengesForCode(s.classCode, 1);
+    if (!mounted || list.isEmpty) return;
+    goReplace(context, const TeacherChallengePlayScreen(sessionId: 1));
+  }
+
   final Map<int, List<String>> _choiceExplanations = const {
     0: [
       'Distance traveled over time describes speed, not acceleration.',
@@ -58,9 +92,23 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
   void _choose(int option) {
     if (_selected != null) return;
     AppScope.of(context).click();
+    final question = _questions[_index];
+    AppScope.of(context).recordAttempt(
+        lessonId: question.lessonId,
+        correct: option == question.answer,
+        source: 'quiz');
     setState(() {
       _selected = option;
-      if (option == _questions[_index].answer) _score++;
+      _picks[_index] = option;
+      if (option == question.answer) _score++;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
@@ -73,7 +121,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
       return;
     }
     final state = AppScope.of(context);
-    state.recordChallenge(_score, total: _questions.length);
+    state.recordChallenge(_score, total: _questions.length, sessionId: 1);
     state.completeLesson(1);
     setState(() => _finished = true);
   }
@@ -84,14 +132,17 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
       _index = 0;
       _score = 0;
       _selected = null;
+      for (var i = 0; i < _picks.length; i++) {
+        _picks[i] = null;
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = isDark(context);
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(l10n(context, 'Week 1 · Acceleration Quiz',
             'Linggo 1 · Pagsusulit sa Akselerasyon')),
       ),
@@ -100,165 +151,203 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
         currentPage: SessionPage.quiz,
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: dark
-                ? const [Color(0xFF0E1526), Color(0xFF111C32)]
-                : const [Color(0xFFE8F5FF), Color(0xFFD5E9FF)],
-          ),
-        ),
+        decoration: const BoxDecoration(color: kAppBackground),
         child: SafeArea(
           top: false,
           child: _finished
               ? _resultView()
               : !_started
-                  ? _startView()
+                  ? _introView()
                   : _questionView(),
         ),
       ),
     );
   }
 
-  Widget _brandHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [Color(0xFF087DE0), Color(0xFF0755B7)]),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x33002C72), blurRadius: 8, offset: Offset(0, 4))
-        ],
-      ),
-      child: Row(children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset('assets/icon/icon.png', width: 48, height: 48),
-        ),
-        const SizedBox(width: 9),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('AccelLab',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 21,
-                      height: 1,
-                      fontWeight: FontWeight.w900)),
-              Text('Learn. Move. Accelerate.',
-                  style: TextStyle(
-                      color: Color(0xFFD8F1FF),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-              color: const Color(0xFF064B9A),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white70)),
-          child: const Text('WEEK 1',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900)),
-        ),
-      ]),
-    );
-  }
+  // ───────────────────────────── Intro ─────────────────────────────
 
-  Widget _startView() {
+  Widget _introView() {
+    final tagalog = AppScope.of(context).tagalog;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 22),
       children: [
-        _brandHeader(),
+        _QuizHero(stars: _questions.length),
+        const SizedBox(height: 12),
+        _sceneStrip(tagalog),
+        const SizedBox(height: 12),
+        _topicsCard(tagalog),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: cardColor(context),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF7DC9F4), width: 2),
-          ),
-          child: Column(children: [
-            Text('Acceleration Quiz',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(
-              l10n(context, 'Test your knowledge about acceleration!',
-                  'Subukan ang iyong kaalaman tungkol sa akselerasyon!'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: subText(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(13),
-              child: SizedBox(
-                height: 178,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(
-                      child: EnvironmentBackground(
-                          environment: Environment.city, distance: 0),
-                    ),
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 8,
-                      child: Center(
-                        child: VehicleWidget(
-                            type: VehicleType.autoRickshaw, width: 150),
-                      ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      top: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 5),
-                        decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .94),
-                            borderRadius: BorderRadius.circular(18)),
-                        child: const Row(children: [
-                          Icon(Icons.quiz_rounded, color: C.blue, size: 16),
-                          SizedBox(width: 4),
-                          Text('5 QUESTIONS',
-                              style: TextStyle(
-                                  color: C.navy,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900)),
-                        ]),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            BigButton(
-              l10n(context, 'START QUIZ', 'SIMULAN ANG PAGSUSULIT'),
-              color: C.blue,
-              icon: Icons.play_arrow_rounded,
-              onTap: () => setState(() => _started = true),
-            ),
-          ]),
+        _GradientButton(
+          label: l10n(context, 'START QUIZ', 'SIMULAN ANG PAGSUSULIT'),
+          icon: Icons.play_arrow_rounded,
+          colors: const [_quizBlue, Color(0xFF35A7F0)],
+          onTap: () => setState(() => _started = true),
+        ),
+        const SizedBox(height: 9),
+        Text(
+          l10n(
+              context,
+              'Answer ${_questions.length} questions. Every correct answer earns a star.',
+              'Sagutin ang ${_questions.length} tanong. Bawat tamang sagot ay may bituin.'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              color: subText(context),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700),
         ),
       ],
     );
   }
+
+  Widget _sceneStrip(bool tagalog) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 160,
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: EnvironmentBackground(
+                  environment: Environment.city, distance: 0),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: Center(
+                child:
+                    VehicleWidget(type: VehicleType.autoRickshaw, width: 128),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              top: 10,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .95),
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black.withValues(alpha: .12),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2)),
+                  ],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.flag_rounded, color: C.orange, size: 15),
+                  const SizedBox(width: 5),
+                  Text(l10n(context, 'READY TO RACE?', 'HANDA KA NA BA?'),
+                      style: const TextStyle(
+                          color: _quizInk,
+                          fontSize: 10.5,
+                          letterSpacing: .5,
+                          fontWeight: FontWeight.w900)),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _topicsCard(bool tagalog) {
+    final rows = <(IconData, String, String, Color)>[
+      (
+        Icons.speed_rounded,
+        'What acceleration means',
+        'Ano ang akselerasyon',
+        C.blue
+      ),
+      (Icons.straighten_rounded, 'The unit m/s²', 'Ang yunit na m/s²', C.teal),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 6),
+      decoration: BoxDecoration(
+        color: cardColor(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: isDark(context)
+                ? Colors.white.withValues(alpha: .08)
+                : const Color(0xFFB9DDF7),
+            width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.auto_awesome_rounded, color: C.blue, size: 17),
+            const SizedBox(width: 6),
+            Text(l10n(context, 'WHAT YOU WILL ANSWER', 'ANG IYONG SASAGUTIN'),
+                style: TextStyle(
+                    color: ink(context),
+                    fontSize: 11.5,
+                    letterSpacing: .8,
+                    fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 8),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: r.$4.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(r.$1, color: r.$4, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(tagalog ? r.$3 : r.$2,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: C.orange.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.functions_rounded,
+                    color: C.orange, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(children: [
+                  Text(tagalog ? 'Paggamit ng ' : 'Using ',
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800)),
+                  _FormulaText(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 13),
+                ]),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─────────────────────────── Questions ───────────────────────────
 
   Widget _questionView() {
     final dark = isDark(context);
@@ -266,100 +355,29 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
     final answered = _selected != null;
     final correct = _selected == question.answer;
     final explanations = _choiceExplanations[_index]!;
+    final tagalog = AppScope.of(context).tagalog;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(13, 10, 13, 16),
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 22),
       children: [
-        _brandHeader(),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: LinearProgressIndicator(
-                minHeight: 13,
-                value: (_index + (answered ? 1 : 0)) / _questions.length,
-                backgroundColor:
-                    dark ? Colors.white.withValues(alpha: .15) : Colors.white,
-                color: C.green,
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Text('${_index + 1}/${_questions.length}',
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900)),
-          const SizedBox(width: 10),
-          const Icon(Icons.star_rounded, color: C.orange, size: 19),
-          Text('$_score',
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900)),
-        ]),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: cardColor(context),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF9CCBF0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Expanded(
-                  child: Text('Question ${_index + 1}',
-                      style: const TextStyle(
-                          color: C.blue, fontWeight: FontWeight.w900)),
-                ),
-                if (_index == 4)
-                  const VehicleWidget(
-                      type: VehicleType.autoRickshaw, width: 65),
-              ]),
-              const SizedBox(height: 7),
-              Text(question.questionFor(AppScope.of(context).tagalog),
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25)),
-              if (_index == 4) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: dark
-                        ? const Color(0xFF263B5C)
-                        : const Color(0xFFEAF5FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFBCDDF7)),
-                  ),
-                  child: Text('a = (vf − vi) ÷ t',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900)),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
+        _progressHeader(dark),
+        const SizedBox(height: 12),
+        _questionCard(question, tagalog, dark),
+        const SizedBox(height: 11),
         for (var i = 0; i < question.options.length; i++)
-          _answerOption(question, i),
+          _optionTile(question, i, tagalog, dark),
         if (answered) ...[
-          const SizedBox(height: 2),
-          _feedback(question, explanations, correct),
-          const SizedBox(height: 10),
-          BigButton(
-            _index == _questions.length - 1 ? 'Finish Quiz' : 'Next',
-            icon: Icons.arrow_forward_rounded,
-            color: C.blue,
+          const SizedBox(height: 4),
+          _feedbackCard(question, explanations, correct, tagalog, dark),
+          const SizedBox(height: 11),
+          _GradientButton(
+            label: _index == _questions.length - 1
+                ? l10n(context, 'SEE MY RESULT', 'TINGNAN ANG RESULTA')
+                : l10n(context, 'NEXT QUESTION', 'SUSUNOD NA TANONG'),
+            icon: _index == _questions.length - 1
+                ? Icons.emoji_events_rounded
+                : Icons.arrow_forward_rounded,
+            colors: const [_quizBlue, Color(0xFF35A7F0)],
             onTap: _next,
           ),
         ],
@@ -367,68 +385,213 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
     );
   }
 
-  Widget _answerOption(Quiz question, int option) {
-    final selected = _selected == option;
-    final showCorrect = _selected != null && option == question.answer;
-    final wrongSelection = selected && option != question.answer;
-    final dark = isDark(context);
-    final bg = showCorrect
-        ? (dark ? const Color(0xFF173B30) : const Color(0xFFDFF5E5))
-        : wrongSelection
-            ? (dark ? const Color(0xFF47272D) : const Color(0xFFFFE1E1))
-            : cardColor(context);
-    final border = showCorrect
+  Widget _progressHeader(bool dark) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 11, 13, 12),
+      decoration: BoxDecoration(
+        color: cardColor(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: dark
+                ? Colors.white.withValues(alpha: .08)
+                : const Color(0xFFB9DDF7),
+            width: 1.4),
+      ),
+      child: Column(children: [
+        Row(children: [
+          Text(
+            l10n(context, 'QUESTION ${_index + 1} OF ${_questions.length}',
+                'TANONG ${_index + 1} SA ${_questions.length}'),
+            style: const TextStyle(
+                color: _quizBlue,
+                fontSize: 11.5,
+                letterSpacing: .7,
+                fontWeight: FontWeight.w900),
+          ),
+          const Spacer(),
+          const Icon(Icons.star_rounded, color: C.yellow, size: 19),
+          const SizedBox(width: 3),
+          Text('$_score',
+              style: TextStyle(
+                  color: ink(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 9),
+        Row(children: [
+          for (var i = 0; i < _questions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 5),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                height: 8,
+                decoration: BoxDecoration(
+                  color: _segmentColor(i, dark),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Color _segmentColor(int i, bool dark) {
+    final pick = _picks[i];
+    if (pick == null) {
+      return i == _index
+          ? _quizBlue
+          : (dark
+              ? Colors.white.withValues(alpha: .14)
+              : const Color(0xFFD8E9F7));
+    }
+    return pick == _questions[i].answer
         ? C.green
-        : wrongSelection
-            ? C.red
-            : const Color(0xFFB5D7F1);
+        : (dark ? const Color(0xFF9E4B4B) : const Color(0xFFF3A6A2));
+  }
+
+  Widget _questionCard(Quiz question, bool tagalog, bool dark) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardColor(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _quizSky, width: 1.6),
+        boxShadow: [
+          BoxShadow(
+              color: _quizBlue.withValues(alpha: .10),
+              blurRadius: 12,
+              offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  gradient: LinearGradient(colors: [_quizDeep, _quizBlue]),
+                  shape: BoxShape.circle),
+              child: Text('${_index + 1}',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l10n(context, 'QUESTION', 'TANONG'),
+                  style: TextStyle(
+                      color: subText(context),
+                      fontSize: 10.5,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w900)),
+            ),
+            if (_index == 4)
+              const VehicleWidget(type: VehicleType.autoRickshaw, width: 62),
+          ]),
+          const SizedBox(height: 9),
+          Text(question.questionFor(tagalog),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  height: 1.3)),
+          if (_index == 4) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1B3358) : const Color(0xFFEAF5FF),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: const Color(0xFFB6DCF6)),
+              ),
+              child: Center(
+                  child: _FormulaText(color: ink(context), fontSize: 16)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _optionTile(Quiz question, int option, bool tagalog, bool dark) {
+    final picked = _selected == option;
+    final showCorrect = _selected != null && option == question.answer;
+    final wrong = picked && option != question.answer;
+    final letter = String.fromCharCode(65 + option);
+
+    final Color fill;
+    final Color edge;
+    final Color letterBg;
+    if (showCorrect) {
+      fill = dark ? const Color(0xFF173B30) : const Color(0xFFE2F7E9);
+      edge = C.green;
+      letterBg = C.green;
+    } else if (wrong) {
+      fill = dark ? const Color(0xFF452831) : const Color(0xFFFFE7E5);
+      edge = C.red;
+      letterBg = C.red;
+    } else {
+      fill = cardColor(context);
+      edge =
+          dark ? Colors.white.withValues(alpha: .10) : const Color(0xFFB9DDF7);
+      letterBg = dark ? const Color(0xFF243D63) : const Color(0xFFE4F2FF);
+    }
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.transparent,
         child: InkWell(
           onTap: _selected == null ? () => _choose(option) : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              color: fill,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                  color: border, width: showCorrect || wrongSelection ? 2 : 1),
+                  color: edge, width: showCorrect || wrong ? 2 : 1.4),
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? .2 : .05),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2)),
+              ],
             ),
             child: Row(children: [
-              CircleAvatar(
-                radius: 11,
-                backgroundColor: showCorrect
-                    ? C.green
-                    : wrongSelection
-                        ? C.red
-                        : dark
-                            ? const Color(0xFF263B5C)
-                            : const Color(0xFFE5F2FF),
-                child: Text(String.fromCharCode(65 + option),
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: letterBg, borderRadius: BorderRadius.circular(9)),
+                child: Text(letter,
                     style: TextStyle(
-                        color: showCorrect || wrongSelection
-                            ? Colors.white
-                            : C.blue,
-                        fontSize: 11,
+                        color: showCorrect || wrong ? Colors.white : _quizBlue,
+                        fontSize: 14,
                         fontWeight: FontWeight.w900)),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                    question.optionsFor(AppScope.of(context).tagalog)[option],
+                child: Text(question.optionsFor(tagalog)[option],
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
+                        height: 1.25,
                         fontWeight: FontWeight.w700)),
               ),
               if (showCorrect)
                 const Icon(Icons.check_circle_rounded,
-                    color: C.green, size: 21),
-              if (wrongSelection)
-                const Icon(Icons.cancel_rounded, color: C.red, size: 21),
+                    color: C.green, size: 22),
+              if (wrong)
+                const Icon(Icons.cancel_rounded, color: C.red, size: 22),
             ]),
           ),
         ),
@@ -436,140 +599,515 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
     );
   }
 
-  Widget _feedback(Quiz question, List<String> explanations, bool correct) {
-    final dark = isDark(context);
-    final chosenExplanation = explanations[_selected!];
+  Widget _feedbackCard(Quiz question, List<String> explanations, bool correct,
+      bool tagalog, bool dark) {
+    final chosen = explanations[_selected!];
+    final accent = correct ? C.green : C.red;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
       decoration: BoxDecoration(
         color: correct
-            ? (dark ? const Color(0xFF173B30) : const Color(0xFFE0F6E7))
-            : (dark ? const Color(0xFF47272D) : const Color(0xFFFFEEEE)),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: correct ? C.green : C.red),
+            ? (dark ? const Color(0xFF173B30) : const Color(0xFFE2F7E9))
+            : (dark ? const Color(0xFF452831) : const Color(0xFFFFEDEB)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent, width: 1.6),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(correct ? Icons.check_circle : Icons.cancel,
-              color: correct ? C.green : C.red, size: 21),
-          const SizedBox(width: 7),
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            child: Icon(correct ? Icons.check_rounded : Icons.close_rounded,
+                color: Colors.white, size: 17),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
                 correct
-                    ? 'Excellent! You got it right.'
-                    : 'Almost! Review the concept and try again.',
+                    ? l10n(context, 'Excellent! You got it right.',
+                        'Magaling! Tama ang sagot mo.')
+                    : l10n(context, 'Not quite — check this out.',
+                        'Hindi tama — tingnan ito.'),
                 style: TextStyle(
-                    color: correct ? const Color(0xFF14753D) : C.red,
+                    color: correct
+                        ? (dark
+                            ? const Color(0xFF7FE0A5)
+                            : const Color(0xFF12703C))
+                        : (dark
+                            ? const Color(0xFFFFA7A1)
+                            : const Color(0xFFB3261E)),
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w900)),
           ),
         ]),
-        const SizedBox(height: 5),
-        Text(chosenExplanation,
+        const SizedBox(height: 7),
+        Text(chosen,
             style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface, height: 1.25)),
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 12.5,
+                height: 1.35,
+                fontWeight: FontWeight.w600)),
         if (!correct) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Correct answer: ${String.fromCharCode(65 + question.answer)}. ${question.options[question.answer]}',
-            style: TextStyle(
-                color: dark ? const Color(0xFF83E5A8) : const Color(0xFF14753D),
-                fontWeight: FontWeight.w800),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: dark
+                  ? Colors.white.withValues(alpha: .06)
+                  : Colors.white.withValues(alpha: .8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n(context, 'CORRECT ANSWER', 'TAMANG SAGOT'),
+                  style: TextStyle(
+                      color: correct ? C.green : C.red,
+                      fontSize: 9.5,
+                      letterSpacing: .9,
+                      fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${String.fromCharCode(65 + question.answer)}. '
+                  '${question.optionsFor(tagalog)[question.answer]}',
+                  style: TextStyle(
+                      color: ink(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(explanations[question.answer],
+                    style: TextStyle(
+                        color: subText(context),
+                        fontSize: 11.5,
+                        height: 1.3,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
-          Text(_choiceExplanations[_index]![question.answer],
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  height: 1.25)),
         ],
       ]),
     );
   }
 
+  // ──────────────────────────── Result ────────────────────────────
+
   Widget _resultView() {
     final percent = (_score * 100 / _questions.length).round();
+    final stars = percent >= 90
+        ? 3
+        : percent >= 60
+            ? 2
+            : percent >= 40
+                ? 1
+                : 0;
     final label = percent >= 90
-        ? 'Acceleration Master'
+        ? l10n(context, 'ACCELERATION MASTER!', 'DALUBHASA SA AKSELERASYON!')
         : percent >= 80
-            ? 'Great Job!'
-            : percent >= 70
-                ? 'Good Progress'
-                : 'Keep Practicing';
-    final color = percent >= 70 ? C.green : C.orange;
+            ? l10n(context, 'GREAT JOB!', 'MAGALING!')
+            : percent >= 60
+                ? l10n(context, 'GOOD PROGRESS!', 'MAGANDANG PAG-UNLAD!')
+                : l10n(
+                    context, 'KEEP PRACTICING!', 'MAGPATULOY SA PAGSASANAY!');
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 22),
       children: [
-        _brandHeader(),
-        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-                colors: [Color(0xFF0A64C6), Color(0xFF063C91)]),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFFFD64A), width: 3),
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0A3D7E), _quizBlue]),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFFFFD54A), width: 3),
+            boxShadow: [
+              BoxShadow(
+                  color: _quizDeep.withValues(alpha: .35),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6)),
+            ],
           ),
           child: Column(children: [
-            const Text('WEEK 1 COMPLETE!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Color(0xFFFFE33C),
-                    fontSize: 25,
-                    fontWeight: FontWeight.w900)),
-            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              decoration: BoxDecoration(
+                  color: C.yellow, borderRadius: BorderRadius.circular(999)),
+              child: Text(
+                  l10n(context, 'WEEK 1 COMPLETE', 'TAPOS ANG LINGGO 1'),
+                  style: const TextStyle(
+                      color: _quizInk,
+                      fontSize: 10,
+                      letterSpacing: 1,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(height: 10),
             const Icon(Icons.emoji_events_rounded,
-                size: 74, color: Color(0xFFFFD54A)),
-            const Text('🏁     🎉     🏁',
-                style: TextStyle(fontSize: 25, height: 1.1)),
-            const SizedBox(height: 5),
+                size: 62, color: Color(0xFFFFD54A)),
+            const SizedBox(height: 4),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: AnimatedScale(
+                    scale: i < stars ? 1 : .82,
+                    duration: const Duration(milliseconds: 300),
+                    child: Icon(
+                        i < stars
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: i < stars
+                            ? const Color(0xFFFFD54A)
+                            : Colors.white.withValues(alpha: .45),
+                        size: 40),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 8),
             Text('$_score / ${_questions.length}',
                 style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 30,
+                    fontSize: 34,
+                    height: 1,
                     fontWeight: FontWeight.w900)),
-            const Text('YOUR SCORE',
-                style: TextStyle(
+            Text(l10n(context, 'CORRECT ANSWERS', 'TAMANG SAGOT'),
+                style: const TextStyle(
                     color: Colors.white70,
-                    fontSize: 11,
+                    fontSize: 10,
+                    letterSpacing: 1,
                     fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                  color: Colors.white, borderRadius: BorderRadius.circular(12)),
               child:
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('Acceleration Skills  ',
-                    style:
-                        TextStyle(color: C.navy, fontWeight: FontWeight.w800)),
+                Text(l10n(context, 'Accuracy  ', 'Katumpakan  '),
+                    style: const TextStyle(
+                        color: _quizInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800)),
                 Text('$percent%',
                     style: TextStyle(
-                        color: color,
-                        fontSize: 21,
+                        color: percent >= 60 ? C.green : C.orange,
+                        fontSize: 19,
                         fontWeight: FontWeight.w900)),
               ]),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(label,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 19,
+                    fontSize: 16,
+                    height: 1.2,
                     fontWeight: FontWeight.w900)),
-            if (percent < 70)
-              const Text('Review the Practice section and try again.',
+            if (percent < 60) ...[
+              const SizedBox(height: 4),
+              Text(
+                  l10n(context, 'Review the Practice page, then try again.',
+                      'Balikan ang Practice page, pagkatapos ay subukan muli.'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 12)),
-            const SizedBox(height: 8),
-            const VehicleWidget(type: VehicleType.autoRickshaw, width: 145),
+                  style:
+                      const TextStyle(color: Colors.white70, fontSize: 11.5)),
+            ],
+            const SizedBox(height: 10),
+            const VehicleWidget(type: VehicleType.autoRickshaw, width: 110),
           ]),
         ),
         const SizedBox(height: 12),
-        BigButton('TRY AGAIN',
-            icon: Icons.refresh_rounded, color: C.orange, onTap: _retry),
-        const SizedBox(height: 8),
-        BigButton('BACK TO MENU',
-            icon: Icons.home_rounded,
-            color: C.blue,
-            onTap: () => Navigator.of(context).pop()),
+        Row(children: [
+          Expanded(
+            child: _MiniStat(
+                icon: Icons.track_changes_rounded,
+                value: '$percent%',
+                label: l10n(context, 'ACCURACY', 'KATUMPAKAN'),
+                color: C.teal),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _MiniStat(
+                icon: Icons.star_rounded,
+                value: '$stars/3',
+                label: l10n(context, 'STARS', 'BITUIN'),
+                color: C.yellow),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _MiniStat(
+                icon: Icons.bolt_rounded,
+                value: '$_score/5',
+                label: l10n(context, 'SCORE', 'ISKOR'),
+                color: C.blue),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        _GradientButton(
+          label: l10n(context, 'TRY AGAIN', 'SUBUKAN MULI'),
+          icon: Icons.refresh_rounded,
+          colors: const [Color(0xFFF08A3C), Color(0xFFF5A75A)],
+          onTap: _retry,
+        ),
+        const SizedBox(height: 9),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            side: const BorderSide(color: _quizBlue, width: 1.8),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.home_rounded, color: _quizBlue, size: 19),
+            const SizedBox(width: 7),
+            Text(l10n(context, 'BACK TO MENU', 'BUMALIK SA MENU'),
+                style: const TextStyle(
+                    color: _quizBlue,
+                    fontSize: 13.5,
+                    letterSpacing: .6,
+                    fontWeight: FontWeight.w900)),
+          ]),
+        ),
       ],
+    );
+  }
+}
+
+// ───────────────────────────── Shared bits ─────────────────────────────
+
+class _QuizHero extends StatelessWidget {
+  final int stars;
+  const _QuizHero({required this.stars});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0A3D7E), _quizBlue, Color(0xFF43AEF0)]),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+              color: _quizDeep.withValues(alpha: .30),
+              blurRadius: 14,
+              offset: const Offset(0, 5)),
+        ],
+      ),
+      child: Column(children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+                color: C.yellow, borderRadius: BorderRadius.circular(999)),
+            child: Text(l10n(context, 'WEEK 1', 'LINGGO 1'),
+                style: const TextStyle(
+                    color: _quizInk,
+                    fontSize: 9.5,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w900)),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .2),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white54, width: 1)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.quiz_rounded, color: Colors.white, size: 13),
+              const SizedBox(width: 4),
+              Text(l10n(context, '$stars QUESTIONS', '$stars TANONG'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      letterSpacing: .8,
+                      fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        const _OutlineText('ACCELERATION',
+            fontSize: 26, color: Colors.white, stroke: Color(0xFF062C5E)),
+        const _OutlineText('QUIZ',
+            fontSize: 40, color: Color(0xFFFFD54A), stroke: Color(0xFF062C5E)),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+              color: _quizInk.withValues(alpha: .82),
+              borderRadius: BorderRadius.circular(9)),
+          child: Text(
+              l10n(context, 'Test your understanding!',
+                  'Subukan ang iyong pag-unawa!'),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800)),
+        ),
+      ]),
+    );
+  }
+}
+
+class _OutlineText extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  final Color color;
+  final Color stroke;
+  const _OutlineText(this.text,
+      {required this.fontSize, required this.color, required this.stroke});
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Stack(children: [
+          Text(text,
+              style: TextStyle(
+                  fontSize: fontSize,
+                  height: 1,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w900,
+                  foreground: Paint()
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = fontSize * .16
+                    ..strokeJoin = StrokeJoin.round
+                    ..color = stroke)),
+          Text(text,
+              style: TextStyle(
+                  fontSize: fontSize,
+                  height: 1,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                  shadows: [
+                    Shadow(
+                        color: stroke.withValues(alpha: .5),
+                        offset: const Offset(0, 3),
+                        blurRadius: 0)
+                  ])),
+        ]),
+      );
+}
+
+/// `a = (v_f − v_i) ÷ t` with real subscripts instead of underscores.
+class _FormulaText extends StatelessWidget {
+  final Color color;
+  final double fontSize;
+  const _FormulaText({required this.color, this.fontSize = 13});
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = TextStyle(
+        fontSize: fontSize * .70, fontWeight: FontWeight.w900, color: color);
+    return Text.rich(
+      TextSpan(children: [
+        const TextSpan(text: 'a = (v'),
+        TextSpan(text: 'f', style: sub),
+        const TextSpan(text: ' − v'),
+        TextSpan(text: 'i', style: sub),
+        const TextSpan(text: ') ÷ t'),
+      ]),
+      style: TextStyle(
+          color: color, fontSize: fontSize, fontWeight: FontWeight.w900),
+    );
+  }
+}
+
+class _GradientButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final List<Color> colors;
+  final VoidCallback onTap;
+  const _GradientButton(
+      {required this.label,
+      required this.icon,
+      required this.colors,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                  color: colors.first.withValues(alpha: .38),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5)),
+            ],
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, color: Colors.white, size: 21),
+            const SizedBox(width: 7),
+            Text(label,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    letterSpacing: .8,
+                    fontWeight: FontWeight.w900)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+  const _MiniStat(
+      {required this.icon,
+      required this.value,
+      required this.label,
+      required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      decoration: BoxDecoration(
+        color: cardColor(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: .45), width: 1.3),
+      ),
+      child: Column(children: [
+        Icon(icon, color: color, size: 19),
+        const SizedBox(height: 3),
+        Text(value,
+            style: TextStyle(
+                color: ink(context),
+                fontSize: 15,
+                fontWeight: FontWeight.w900)),
+        Text(label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: subText(context),
+                fontSize: 8.5,
+                letterSpacing: .5,
+                fontWeight: FontWeight.w800)),
+      ]),
     );
   }
 }

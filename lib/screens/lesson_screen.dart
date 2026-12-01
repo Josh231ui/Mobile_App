@@ -5,6 +5,7 @@ import '../data/content.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/scene_art.dart';
 import '../widgets/session_page_navigation.dart';
 import 'force_motion_explore_screen.dart';
 import 'graph_screen.dart';
@@ -23,6 +24,7 @@ class LessonScreen extends StatelessWidget {
       final prerequisite = levels[lesson.difficulty - 2].nameFor(s.tagalog);
       return Scaffold(
         appBar: AppBar(
+            actions: const [SessionHomeButton()],
             title: Text(
                 l10n(context, 'Session ${lesson.id}', 'Sesyon ${lesson.id}'))),
         body: Center(
@@ -58,290 +60,303 @@ class LessonScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title:
             Text(l10n(context, 'Session ${lesson.id}', 'Sesyon ${lesson.id}')),
-        actions: [LanguageSwitchButton(state: s)],
       ),
       bottomNavigationBar: SessionPageNavigationBar(
         sessionId: lesson.id,
         currentPage: SessionPage.learn,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
+      body: Stack(
         children: [
-          Reveal(
-            child: lesson.id == 3
-                ? const _SessionThreeBanner()
-                : lesson.id == 4
-                    ? const _SessionFourBanner()
-                    : lesson.id == 5
-                        ? const _SessionFiveBanner()
-                        : lesson.id == 6
-                            ? const _SessionSixBanner()
-                            : lesson.id == 8
-                                ? const _SessionEightBanner()
-                                : Text(title,
-                                    style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold)),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _LessonSkyPainter()),
+            ),
           ),
-          if (lesson.id == 1) ...[
-            const SizedBox(height: 8),
-            Text(
-                l10n(
-                    context,
-                    'Acceleration is the rate at which an object’s velocity changes over time.',
-                    'Ang akselerasyon ay bilis ng pagbabago ng velocity ng isang bagay sa paglipas ng oras.'),
-                style: TextStyle(color: subText(context), height: 1.35)),
-            const SizedBox(height: 12),
-            Reveal(
-              index: 1,
-              child: AppCard(
-                padding: const EdgeInsets.all(10),
-                color: const Color(0xffe7f5ff),
-                child: Column(children: [
-                  const MotionScene(
-                    motion: Motion.intro,
-                    color: C.sky,
-                    initialVehicle: VehicleType.autoRickshaw,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                      l10n(
-                          context,
-                          'A vehicle accelerates when its velocity changes as time passes.',
-                          'Umaarangkada ang sasakyan kapag nagbabago ang velocity nito habang lumilipas ang oras.'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: isDark(context) ? C.navy : null,
-                      )),
-                ]),
+          ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              Reveal(
+                child: lesson.id == 3
+                    ? const _SessionThreeBanner()
+                    : lesson.id == 4
+                        ? const _SessionFourBanner()
+                        : lesson.id == 5
+                            ? const _SessionFiveBanner()
+                            : lesson.id == 6
+                                ? const _SessionSixBanner()
+                                : lesson.id == 8
+                                    ? const _SessionEightBanner()
+                                    : Text(title,
+                                        style: const TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.bold)),
               ),
-            ),
-            const SizedBox(height: 14),
-            _LearnSectionTitle(
-                title: l10n(context, 'SHORT DISCUSSION', 'MAIKLING TALAKAYAN'),
-                icon: Icons.lightbulb_rounded,
-                color: C.blue),
-            const SizedBox(height: 8),
-            AppCard(
-              padding: const EdgeInsets.all(13),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                    child: Text(
-                        l10n(
-                            context,
-                            'Acceleration describes how quickly velocity changes over time.',
-                            'Inilalarawan ng akselerasyon kung gaano kabilis nagbabago ang velocity sa paglipas ng oras.'),
-                        style: const TextStyle(height: 1.4))),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(
-                          l10n(context, 'An object accelerates when it:',
-                              'May akselerasyon ang bagay kapag ito ay:'),
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 6),
-                      _MiniPoint(
-                          icon: Icons.arrow_upward_rounded,
-                          color: C.green,
-                          text: l10n(context, 'speeds up', 'bumibilis')),
-                      _MiniPoint(
-                          icon: Icons.arrow_downward_rounded,
-                          color: C.orange,
-                          text: l10n(context, 'slows down', 'bumabagal')),
-                      _MiniPoint(
-                          icon: Icons.swap_horiz_rounded,
-                          color: C.red,
-                          text: l10n(context, 'changes direction',
-                              'nagbabago ng direksiyon')),
-                    ])),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            _LearnSectionTitle(
-                title: l10n(context, 'EXAMPLES', 'MGA HALIMBAWA'),
-                icon: Icons.star_rounded,
-                color: C.orange),
-            const SizedBox(height: 8),
-            LayoutBuilder(builder: (context, constraints) {
-              final compact = constraints.maxWidth < 400;
-              final cardWidth = compact
-                  ? (constraints.maxWidth - 8) / 2
-                  : (constraints.maxWidth - 16) / 3;
-              return Wrap(spacing: 8, runSpacing: 8, children: [
-                _ExampleTile(
-                    width: cardWidth,
-                    title: l10n(context, 'Speeding Up', 'Pagbilis'),
-                    icon: Icons.trending_up,
-                    color: C.green,
-                    text: l10n(context, 'A car goes from 4 m/s to 10 m/s.',
-                        'Mula 4 m/s ay naging 10 m/s ang takbo ng kotse.'),
-                    formula: 'a > 0'),
-                _ExampleTile(
-                    width: cardWidth,
-                    title: l10n(context, 'Slowing Down', 'Pagbagal'),
-                    icon: Icons.trending_down,
-                    color: C.blue,
-                    text: l10n(context, 'A bus brakes from 12 m/s to 6 m/s.',
-                        'Nagpreno ang bus mula 12 m/s hanggang 6 m/s.'),
-                    formula: 'a < 0'),
-                _ExampleTile(
-                    width: cardWidth,
-                    title: l10n(context, 'Changing Direction', 'Pagliko'),
-                    icon: Icons.turn_right,
-                    color: C.orange,
-                    text: l10n(
+              if (lesson.id == 1) ...[
+                const SizedBox(height: 8),
+                Text(
+                    l10n(
                         context,
-                        'A bicycle turns while keeping the same speed.',
-                        'Lumuliko ang bisikleta kahit pareho ang bilis.'),
-                    formula: l10n(
-                        context, 'velocity changes', 'nagbabago ang velocity')),
-              ]);
-            }),
-            const SizedBox(height: 14),
-            _LearnSectionTitle(
-                title: l10n(context, 'KEY TERMS', 'MAHAHALAGANG TERMINO'),
-                icon: Icons.key_rounded,
-                color: C.teal),
-            const SizedBox(height: 8),
-            LayoutBuilder(builder: (context, constraints) {
-              final width = (constraints.maxWidth - 8) / 2;
-              return Wrap(spacing: 8, runSpacing: 8, children: [
-                _TermTile(
-                    width: width,
-                    number: '1',
-                    color: C.teal,
-                    term: l10n(context, 'Initial velocity (vi)',
-                        'Panimulang velocity (vi)'),
-                    meaning: l10n(context, 'Velocity at the start.',
-                        'Velocity sa simula.'),
-                    formula: 'vi = starting value'),
-                _TermTile(
-                    width: width,
-                    number: '2',
-                    color: C.purple,
-                    term: l10n(context, 'Final velocity (vf)',
-                        'Panghuling velocity (vf)'),
-                    meaning: l10n(
-                        context, 'Velocity at the end.', 'Velocity sa dulo.'),
-                    formula: 'vf = ending value'),
-                _TermTile(
-                    width: width,
-                    number: '3',
-                    color: C.green,
-                    term: l10n(context, 'Time (t)', 'Oras (t)'),
-                    meaning: l10n(context, 'How long the velocity changes.',
-                        'Gaano katagal nagbago ang velocity.'),
-                    formula: 'measured in seconds'),
-                _TermTile(
-                    width: width,
-                    number: '4',
-                    color: C.orange,
-                    term: l10n(context, 'Acceleration (a)', 'Akselerasyon (a)'),
-                    meaning: l10n(context, 'Change in velocity per second.',
-                        'Pagbabago ng velocity bawat segundo.'),
-                    formula: 'a = (vf − vi) / t'),
-              ]);
-            }),
-          ] else if (lesson.id == 2) ...[
-            const SizedBox(height: 14),
-            const _SessionTwoLessonContent(),
-          ] else if (lesson.id == 3) ...[
-            const SizedBox(height: 12),
-            const _SessionThreeLessonContent(),
-          ] else if (lesson.id == 4) ...[
-            const SizedBox(height: 12),
-            const _SessionFourLessonContent(),
-          ] else if (lesson.id == 5) ...[
-            const SizedBox(height: 12),
-            const _SessionFiveLessonContent(),
-          ] else if (lesson.id == 6) ...[
-            const SizedBox(height: 12),
-            const _SessionSixLessonContent(),
-          ] else if (lesson.id == 7) ...[
-            const SizedBox(height: 8),
-            const _SessionSevenContent(),
-          ] else if (lesson.id == 8) ...[
-            const SizedBox(height: 8),
-            const _SessionEightContent(),
-          ] else ...[
-            const SizedBox(height: 14),
-            Reveal(
-              index: 1,
-              child: MotionScene(
-                motion: lesson.motion,
-                color: lesson.color,
-                initialVehicle: lesson.id == 2
-                    ? VehicleType.bicycle
-                    : lesson.id == 7
-                        ? VehicleType.bus
-                        : lesson.id == 3
-                            ? VehicleType.car
-                            : VehicleType.autoRickshaw,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Reveal(
-                index: 2,
-                child: Text(lesson.bodyFor(s.tagalog),
-                    style: const TextStyle(fontSize: 16, height: 1.5))),
-            if (lesson.formula != null) ...[
-              const SizedBox(height: 14),
-              Reveal(
-                index: 3,
-                child: AppCard(
-                    color: lesson.color.withValues(alpha: 0.15),
-                    child: Center(
-                        child: Text(lesson.formula!,
-                            style: const TextStyle(
-                                fontSize: 28, fontWeight: FontWeight.bold)))),
-              ),
-            ],
-            if (lesson.exampleFor(s.tagalog) != null) ...[
-              const SizedBox(height: 14),
-              Reveal(
-                  index: 4,
+                        'Acceleration is the rate at which an object’s velocity changes over time.',
+                        'Ang akselerasyon ay bilis ng pagbabago ng velocity ng isang bagay sa paglipas ng oras.'),
+                    style: TextStyle(color: subText(context), height: 1.35)),
+                const SizedBox(height: 12),
+                Reveal(
+                  index: 1,
                   child: AppCard(
-                      child: Text(lesson.exampleFor(s.tagalog)!,
-                          style: const TextStyle(fontSize: 15, height: 1.5)))),
-            ],
-            if (lesson.rememberFor(s.tagalog) != null) ...[
-              const SizedBox(height: 14),
+                    padding: const EdgeInsets.all(10),
+                    color: const Color(0xffe7f5ff),
+                    child: Column(children: [
+                      const MotionScene(
+                        motion: Motion.intro,
+                        color: C.sky,
+                        initialVehicle: VehicleType.autoRickshaw,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                          l10n(
+                              context,
+                              'A vehicle accelerates when its velocity changes as time passes.',
+                              'Umaarangkada ang sasakyan kapag nagbabago ang velocity nito habang lumilipas ang oras.'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isDark(context) ? C.navy : null,
+                          )),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _LearnSectionTitle(
+                    title:
+                        l10n(context, 'SHORT DISCUSSION', 'MAIKLING TALAKAYAN'),
+                    icon: Icons.lightbulb_rounded,
+                    color: C.blue),
+                const SizedBox(height: 8),
+                AppCard(
+                  padding: const EdgeInsets.all(13),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                            child: Text(
+                                l10n(
+                                    context,
+                                    'Acceleration describes how quickly velocity changes over time.',
+                                    'Inilalarawan ng akselerasyon kung gaano kabilis nagbabago ang velocity sa paglipas ng oras.'),
+                                style: const TextStyle(height: 1.4))),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text(
+                                  l10n(
+                                      context,
+                                      'An object accelerates when it:',
+                                      'May akselerasyon ang bagay kapag ito ay:'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 6),
+                              _MiniPoint(
+                                  icon: Icons.arrow_upward_rounded,
+                                  color: C.green,
+                                  text:
+                                      l10n(context, 'speeds up', 'bumibilis')),
+                              _MiniPoint(
+                                  icon: Icons.arrow_downward_rounded,
+                                  color: C.orange,
+                                  text:
+                                      l10n(context, 'slows down', 'bumabagal')),
+                              _MiniPoint(
+                                  icon: Icons.swap_horiz_rounded,
+                                  color: C.red,
+                                  text: l10n(context, 'changes direction',
+                                      'nagbabago ng direksiyon')),
+                            ])),
+                      ]),
+                ),
+                const SizedBox(height: 14),
+                _LearnSectionTitle(
+                    title: l10n(context, 'EXAMPLES', 'MGA HALIMBAWA'),
+                    icon: Icons.star_rounded,
+                    color: C.orange),
+                const SizedBox(height: 8),
+                LayoutBuilder(builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 400;
+                  final cardWidth = compact
+                      ? (constraints.maxWidth - 8) / 2
+                      : (constraints.maxWidth - 16) / 3;
+                  return Wrap(spacing: 8, runSpacing: 8, children: [
+                    _ExampleTile(
+                        width: cardWidth,
+                        title: l10n(context, 'Speeding Up', 'Pagbilis'),
+                        icon: Icons.trending_up,
+                        color: C.green,
+                        text: l10n(context, 'A car goes from 4 m/s to 10 m/s.',
+                            'Mula 4 m/s ay naging 10 m/s ang takbo ng kotse.'),
+                        formula: 'a > 0'),
+                    _ExampleTile(
+                        width: cardWidth,
+                        title: l10n(context, 'Slowing Down', 'Pagbagal'),
+                        icon: Icons.trending_down,
+                        color: C.blue,
+                        text: l10n(
+                            context,
+                            'A bus brakes from 12 m/s to 6 m/s.',
+                            'Nagpreno ang bus mula 12 m/s hanggang 6 m/s.'),
+                        formula: 'a < 0'),
+                    _ExampleTile(
+                        width: cardWidth,
+                        title: l10n(context, 'Changing Direction', 'Pagliko'),
+                        icon: Icons.turn_right,
+                        color: C.orange,
+                        text: l10n(
+                            context,
+                            'A bicycle turns while keeping the same speed.',
+                            'Lumuliko ang bisikleta kahit pareho ang bilis.'),
+                        formula: l10n(context, 'velocity changes',
+                            'nagbabago ang velocity')),
+                  ]);
+                }),
+                const SizedBox(height: 14),
+                _LearnSectionTitle(
+                    title: l10n(context, 'KEY TERMS', 'MAHAHALAGANG TERMINO'),
+                    icon: Icons.key_rounded,
+                    color: C.teal),
+                const SizedBox(height: 8),
+                LayoutBuilder(builder: (context, constraints) {
+                  final width = (constraints.maxWidth - 8) / 2;
+                  return Wrap(spacing: 8, runSpacing: 8, children: [
+                    _TermTile(
+                        width: width,
+                        number: '1',
+                        color: C.teal,
+                        term: l10n(context, 'Initial velocity (vi)',
+                            'Panimulang velocity (vi)'),
+                        meaning: l10n(context, 'Velocity at the start.',
+                            'Velocity sa simula.'),
+                        formula: 'vi = starting value'),
+                    _TermTile(
+                        width: width,
+                        number: '2',
+                        color: C.purple,
+                        term: l10n(context, 'Final velocity (vf)',
+                            'Panghuling velocity (vf)'),
+                        meaning: l10n(context, 'Velocity at the end.',
+                            'Velocity sa dulo.'),
+                        formula: 'vf = ending value'),
+                    _TermTile(
+                        width: width,
+                        number: '3',
+                        color: C.green,
+                        term: l10n(context, 'Time (t)', 'Oras (t)'),
+                        meaning: l10n(context, 'How long the velocity changes.',
+                            'Gaano katagal nagbago ang velocity.'),
+                        formula: 'measured in seconds'),
+                    _TermTile(
+                        width: width,
+                        number: '4',
+                        color: C.orange,
+                        term: l10n(
+                            context, 'Acceleration (a)', 'Akselerasyon (a)'),
+                        meaning: l10n(context, 'Change in velocity per second.',
+                            'Pagbabago ng velocity bawat segundo.'),
+                        formula: 'a = (vf − vi) / t'),
+                  ]);
+                }),
+              ] else if (lesson.id == 2) ...[
+                const SizedBox(height: 14),
+                const _SessionTwoLessonContent(),
+              ] else if (lesson.id == 3) ...[
+                const SizedBox(height: 12),
+                const _SessionThreeLessonContent(),
+              ] else if (lesson.id == 4) ...[
+                const SizedBox(height: 12),
+                const _SessionFourLessonContent(),
+              ] else if (lesson.id == 5) ...[
+                const SizedBox(height: 12),
+                const _SessionFiveLessonContent(),
+              ] else if (lesson.id == 6) ...[
+                const SizedBox(height: 12),
+                const _SessionSixLessonContent(),
+              ] else if (lesson.id == 7) ...[
+                const SizedBox(height: 8),
+                const _SessionSevenContent(),
+              ] else if (lesson.id == 8) ...[
+                const SizedBox(height: 8),
+                const _SessionEightContent(),
+              ] else ...[
+                const SizedBox(height: 14),
+                Reveal(
+                  index: 1,
+                  child: MotionScene(
+                    motion: lesson.motion,
+                    color: lesson.color,
+                    initialVehicle: lesson.id == 2
+                        ? VehicleType.bicycle
+                        : lesson.id == 7
+                            ? VehicleType.bus
+                            : lesson.id == 3
+                                ? VehicleType.car
+                                : VehicleType.autoRickshaw,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Reveal(
+                    index: 2,
+                    child: Text(lesson.bodyFor(s.tagalog),
+                        style: const TextStyle(fontSize: 16, height: 1.5))),
+                if (lesson.formula != null) ...[
+                  const SizedBox(height: 14),
+                  Reveal(
+                    index: 3,
+                    child: AppCard(
+                        color: lesson.color.withValues(alpha: 0.15),
+                        child: Center(
+                            child: Text(lesson.formula!,
+                                style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold)))),
+                  ),
+                ],
+                if (lesson.exampleFor(s.tagalog) != null) ...[
+                  const SizedBox(height: 14),
+                  Reveal(
+                      index: 4,
+                      child: AppCard(
+                          child: Text(lesson.exampleFor(s.tagalog)!,
+                              style:
+                                  const TextStyle(fontSize: 15, height: 1.5)))),
+                ],
+                if (lesson.rememberFor(s.tagalog) != null) ...[
+                  const SizedBox(height: 14),
+                  Reveal(
+                      index: 4,
+                      child: AppCard(
+                          color: lesson.color.withValues(alpha: 0.15),
+                          child: Text.rich(TextSpan(children: [
+                            TextSpan(
+                                text: l10n(context, 'Remember: ', 'Tandaan: '),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                            TextSpan(text: lesson.rememberFor(s.tagalog))
+                          ])))),
+                ],
+              ],
+              const SizedBox(height: 24),
               Reveal(
-                  index: 4,
-                  child: AppCard(
-                      color: lesson.color.withValues(alpha: 0.15),
-                      child: Text.rich(TextSpan(children: [
-                        TextSpan(
-                            text: l10n(context, 'Remember: ', 'Tandaan: '),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                        TextSpan(text: lesson.rememberFor(s.tagalog))
-                      ])))),
+                index: 5,
+                child: BigButton(
+                  l10n(context, 'NEXT: EXPLORE', 'SUSUNOD: MAG-EXPLORE'),
+                  icon: Icons.arrow_forward_rounded,
+                  color: done ? C.green : lesson.color,
+                  onTap: () => _openSessionExplore(context, lesson),
+                ),
+              ),
             ],
-          ],
-          const SizedBox(height: 24),
-          Reveal(
-            index: 5,
-            child: BigButton(
-              done
-                  ? l10n(context, 'SESSION COMPLETED', 'KUMPLETO NA ANG SESYON')
-                  : l10n(context, 'NEXT: EXPLORE →', 'SUSUNOD: MAG-EXPLORE →'),
-              icon: done ? Icons.check_circle : Icons.arrow_forward_rounded,
-              color: done ? C.green : lesson.color,
-              onTap: () {
-                if (done) {
-                  Navigator.of(context).pop();
-                  return;
-                }
-                _openSessionExplore(context, lesson);
-              },
-            ),
           ),
         ],
       ),
@@ -371,21 +386,10 @@ class _SessionThreeBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xff0755ce), Color(0xff168df0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xff0755ce),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(children: [
-        Text(tagalog ? 'MATUTO' : 'LEARN',
-            style: const TextStyle(
-                color: Color(0xFFFFD83D),
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 2.2)),
-        const SizedBox(height: 3),
         Text(
           tagalog
               ? 'Ang Netong Puwersa ay Nagdudulot ng Akselerasyon'
@@ -513,8 +517,8 @@ class _NetForceKeyIdea extends StatelessWidget {
                         'is an unbalanced force that causes an object to accelerate in the direction of the net force.',
                         'ay hindi balanseng puwersa na nagpapabilis sa isang bagay sa direksiyon ng netong puwersa.')),
               ]),
-              style: const TextStyle(
-                  color: C.navy, fontSize: 14, height: 1.32)),
+              style:
+                  const TextStyle(color: C.navy, fontSize: 14, height: 1.32)),
         ]),
       );
 }
@@ -535,7 +539,8 @@ class _NewtonLawCard extends StatelessWidget {
                 color: Color(0xFFB45309), size: 16),
             const SizedBox(width: 5),
             Text(
-                l10n(context, 'NEWTON’S SECOND LAW', 'IKALAWANG BATAS NI NEWTON'),
+                l10n(context, 'NEWTON’S SECOND LAW',
+                    'IKALAWANG BATAS NI NEWTON'),
                 style: const TextStyle(
                     color: Color(0xFFB45309),
                     fontSize: 11.5,
@@ -597,18 +602,34 @@ class _ForceExampleCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: color.withValues(alpha: .15),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(color, Colors.white, .08)!,
+                  Color.lerp(color, C.navy, .24)!,
+                ],
+              ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: .45))),
+              border: Border.all(color: Colors.white.withValues(alpha: .32)),
+              boxShadow: [
+                BoxShadow(
+                    color:
+                        Color.lerp(color, C.navy, .24)!.withValues(alpha: .35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4)),
+              ]),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: TextStyle(
-                    color: color, fontWeight: FontWeight.w900, fontSize: 13)),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    letterSpacing: .2)),
             const SizedBox(height: 6),
             Row(children: [
-              Icon(person,
-                  color: isDark(context) ? Colors.white : C.navy, size: 31),
+              Icon(person, color: Colors.white, size: 31),
               const SizedBox(width: 3),
               for (var i = 0; i < blocks; i++)
                 Container(
@@ -616,24 +637,32 @@ class _ForceExampleCard extends StatelessWidget {
                     height: 30,
                     margin: const EdgeInsets.only(right: 2),
                     decoration: BoxDecoration(
-                        color: const Color(0xffad6b3b),
-                        border: Border.all(
-                            color: isDark(context)
-                                ? Colors.white
-                                : C.navy,
-                            width: 1),
+                        color: const Color(0xffffcf8f),
+                        border: Border.all(color: Colors.white, width: 1.2),
                         borderRadius: BorderRadius.circular(3)),
                     child: const Icon(Icons.grid_on_rounded,
-                        size: 14, color: Color(0xffffd79b))),
+                        size: 14, color: Color(0xff8a4a22))),
               const SizedBox(width: 3),
-              Icon(Icons.arrow_forward_rounded, color: C.red, size: arrowSize),
+              Icon(Icons.arrow_forward_rounded,
+                  color: Colors.white, size: arrowSize),
               const Spacer(),
-              Icon(icon, color: color, size: 20),
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .22),
+                    shape: BoxShape.circle),
+                child: Icon(icon, color: Colors.white, size: 15),
+              ),
             ]),
             const SizedBox(height: 5),
             Text(caption,
                 style: const TextStyle(
-                    fontSize: 12, height: 1.25, fontWeight: FontWeight.w700)),
+                    color: Colors.white,
+                    fontSize: 12,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700)),
           ]),
         ),
       );
@@ -644,143 +673,75 @@ class _NetForceRoadScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 118,
+        height: 140,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(17),
-          gradient: const LinearGradient(
-              colors: [Color(0xff9bddff), Color(0xffe6f8ff)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(18),
+          color: const Color(0xffe9f6fe),
         ),
-        child: Stack(children: [
-          // Cartoon city skyline behind the car (like the lesson banner).
-          Positioned(
-              left: 0,
-              right: 0,
-              bottom: 29,
-              height: 56,
-              child: CustomPaint(painter: _NetForceCityPainter())),
-          // Road with dashes.
-          Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(height: 29, color: const Color(0xff35415a))),
-          Positioned(
-              left: 0,
-              right: 0,
-              bottom: 13,
-              child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(
-                      5,
-                      (_) => Container(
-                          width: 30,
-                          height: 3,
-                          color: Colors.white.withValues(alpha: .85))))),
-          // Bright red sports car, like the banner art.
-          Positioned(
-              right: 10,
-              bottom: 3,
-              width: 170,
-              height: 70,
-              child: CustomPaint(painter: _SportsCarPainter())),
-          // Big red net-force arrow pointing at the car.
-          Positioned(
-            right: 14,
-            top: 8,
-            child: SizedBox(
-              width: 195,
-              height: 26,
-              child: Stack(children: [
-                Positioned.fill(
-                    child: CustomPaint(painter: _NetForceArrowPainter())),
-                Positioned(
-                    left: 16,
-                    top: 3,
-                    bottom: 3,
-                    child: Center(
-                      child: Text(
-                          l10n(context, 'Net Force', 'Netong Puwersa'),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10.5)),
-                    )),
-              ]),
-            ),
+        child: Column(children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: Row(children: [
+              Expanded(
+                  child: ForcePill(
+                      label: '40 N', color: C.blue, pointsLeft: true)),
+              SizedBox(width: 8),
+              Expanded(child: ForcePill(label: '100 N', color: C.red)),
+            ]),
+          ),
+          Expanded(
+            child: Stack(children: [
+              // Cartoon city skyline behind the car.
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 28,
+                  height: 52,
+                  child: CustomPaint(painter: CitySkylinePainter())),
+              // Pine tree peeking over the car roof.
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 44,
+                  height: 40,
+                  child: CustomPaint(painter: PineTreePainter())),
+              // Road with dashes.
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(height: 28, color: const Color(0xff3f4657))),
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 12,
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: List.generate(
+                          7,
+                          (_) => Container(
+                              width: 22,
+                              height: 3.5,
+                              decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .9),
+                                  borderRadius: BorderRadius.circular(2)))))),
+              // Red sports car centred on the road.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 2,
+                child: Center(
+                  child: SizedBox(
+                      width: 138,
+                      height: 60,
+                      child: CustomPaint(painter: _SportsCarPainter())),
+                ),
+              ),
+            ]),
           ),
         ]),
       );
-}
-
-// Blocky cartoon buildings + trees, bases sitting on the road.
-class _NetForceCityPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const buildings = <(double, double, double, Color)>[
-      (0.02, .10, .55, Color(0xFFBFE3C2)),
-      (0.14, .08, .40, Color(0xFF9FD8A8)),
-      (0.24, .11, .62, Color(0xFFD2ECC6)),
-      (0.37, .08, .46, Color(0xFFBFE3C2)),
-      (0.52, .10, .58, Color(0xFFD2ECC6)),
-      (0.64, .08, .38, Color(0xFF9FD8A8)),
-      (0.74, .10, .52, Color(0xFFBFE3C2)),
-      (0.86, .09, .44, Color(0xFFD2ECC6)),
-    ];
-    for (final (x, bw, bh, color) in buildings) {
-      final rect = Rect.fromLTWH(size.width * x, size.height * (1 - bh),
-          size.width * bw, size.height * bh);
-      canvas.drawRect(rect, Paint()..color = color);
-      final win = Paint()..color = Colors.white.withValues(alpha: .85);
-      final cols = (size.width * bw / 10).floor();
-      final rows = (size.height * bh / 12).floor();
-      for (var r = 0; r < rows; r++) {
-        for (var c = 0; c < cols; c++) {
-          canvas.drawRect(
-              Rect.fromLTWH(rect.left + 3 + c * 10, rect.top + 5 + r * 12,
-                  4.5, 5),
-              win);
-        }
-      }
-      canvas.drawRect(Rect.fromLTWH(rect.left, rect.top, rect.width, 2.5),
-          Paint()..color = Colors.white.withValues(alpha: .8));
-    }
-    // Trees between the buildings.
-    final leaves = Paint()..color = const Color(0xFF4CAF50);
-    final trunk = Paint()..color = const Color(0xFF8C5A35);
-    for (final x in [0.44, 0.70]) {
-      final px = size.width * x;
-      canvas.drawRect(
-          Rect.fromLTWH(px - 2, size.height - 16, 4, 16), trunk);
-      canvas.drawCircle(Offset(px, size.height - 20), 10, leaves);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _NetForceCityPainter old) => false;
-}
-
-// Big thick red arrow pointing right.
-class _NetForceArrowPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(6, size.height * .18)
-      ..lineTo(size.width * .78, size.height * .18)
-      ..lineTo(size.width * .78, 0)
-      ..lineTo(size.width, size.height / 2)
-      ..lineTo(size.width * .78, size.height)
-      ..lineTo(size.width * .78, size.height * .82)
-      ..lineTo(6, size.height * .82)
-      ..quadraticBezierTo(0, size.height / 2, 6, size.height * .16)
-      ..close();
-    canvas.drawPath(path, Paint()..color = C.red);
-  }
-
-  @override
-  bool shouldRepaint(covariant _NetForceArrowPainter old) => false;
 }
 
 // Bright red coupe facing right (unit space 160 x 70).
@@ -791,8 +752,7 @@ class _SportsCarPainter extends CustomPainter {
     canvas.scale(size.width / 160.0);
 
     // Shadow under the car.
-    canvas.drawOval(
-        Rect.fromLTWH(8, 55, 148, 8),
+    canvas.drawOval(Rect.fromLTWH(8, 55, 148, 8),
         Paint()..color = Colors.black.withValues(alpha: .18));
 
     const red = Color(0xFFE84118);
@@ -820,8 +780,7 @@ class _SportsCarPainter extends CustomPainter {
       ..close();
     canvas.drawPath(window, Paint()..color = const Color(0xFF232A33));
     // Door pillar.
-    canvas.drawRect(
-        Rect.fromLTWH(70, 16.5, 4, 14.5), Paint()..color = red);
+    canvas.drawRect(Rect.fromLTWH(70, 16.5, 4, 14.5), Paint()..color = red);
     // Door seam + handle.
     canvas.drawLine(
         const Offset(72, 36),
@@ -830,21 +789,20 @@ class _SportsCarPainter extends CustomPainter {
           ..color = const Color(0xFFB41F07)
           ..strokeWidth = 1.6);
     canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(84, 39, 11, 3),
-            const Radius.circular(2)),
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(84, 39, 11, 3), const Radius.circular(2)),
         Paint()..color = const Color(0xFFFFE1D9));
     // Headlight + taillight.
     canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(146, 37, 9, 5),
-            const Radius.circular(2.5)),
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(146, 37, 9, 5), const Radius.circular(2.5)),
         Paint()..color = const Color(0xFFFFF3C4));
     canvas.drawRRect(
         RRect.fromRectAndRadius(
             Rect.fromLTWH(5, 37, 6, 6), const Radius.circular(2)),
         Paint()..color = const Color(0xFFB41F07));
     // Front bumper accent.
-    canvas.drawRect(
-        Rect.fromLTWH(130, 48, 24, 4),
+    canvas.drawRect(Rect.fromLTWH(130, 48, 24, 4),
         Paint()..color = const Color(0xFFB41F07));
 
     // Wheel arches, tires, rims and hubs.
@@ -931,23 +889,10 @@ class _SessionFourBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [Color(0xff0755ce), Color(0xff168df0)]),
+        color: const Color(0xff0755ce),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(
-              color: C.yellow, borderRadius: BorderRadius.circular(11)),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.menu_book_rounded, color: C.navy, size: 19),
-            Text(tagalog ? 'MATUTO' : 'LEARN',
-                style: const TextStyle(
-                    color: C.navy, fontSize: 12, fontWeight: FontWeight.w900)),
-          ]),
-        ),
-        const SizedBox(width: 10),
         Expanded(
           child: Text(
             tagalog
@@ -1294,24 +1239,52 @@ class _AccelerationRuleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: width,
-        child: AppCard(
-          color: color.withValues(alpha: .1),
+        child: Container(
           padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(color, Colors.white, .10)!,
+                Color.lerp(color, C.navy, .26)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.white.withValues(alpha: .30)),
+            boxShadow: [
+              BoxShadow(
+                  color: Color.lerp(color, C.navy, .26)!.withValues(alpha: .32),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3)),
+            ],
+          ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: color, size: 23),
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .22),
+                  borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, color: Colors.white, size: 21),
+            ),
             const SizedBox(width: 7),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                   Text(title,
-                      style: TextStyle(
-                          color: color,
+                      style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 12,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
                   Text(body,
-                      style: const TextStyle(fontSize: 11, height: 1.25)),
+                      style: TextStyle(
+                          color: Colors.white.withValues(alpha: .92),
+                          fontSize: 11,
+                          height: 1.25)),
                 ])),
           ]),
         ),
@@ -1353,25 +1326,53 @@ class _FormulaQuizCard extends StatelessWidget {
         LayoutBuilder(builder: (context, constraints) {
           const gap = 6.0;
           final width = (constraints.maxWidth - gap) / 2;
+          final answered = selectedAnswer != null;
           return Wrap(spacing: gap, runSpacing: gap, children: [
             for (var i = 0; i < _answers.length; i++)
-              SizedBox(
-                  width: width,
-                  child: OutlinedButton(
-                    onPressed:
-                        selectedAnswer == null ? () => onAnswer(i) : null,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: selectedAnswer == i
-                          ? (i == 0 ? C.green : C.red).withValues(alpha: .12)
-                          : null,
-                      side: BorderSide(
-                          color: selectedAnswer == i
-                              ? (i == 0 ? C.green : C.red)
-                              : C.blue.withValues(alpha: .35)),
-                    ),
-                    child:
-                        Text('${String.fromCharCode(65 + i)}   ${_answers[i]}'),
-                  )),
+              Builder(builder: (context) {
+                final isPicked = selectedAnswer == i;
+                final isRight = i == 0;
+                final tint = !answered
+                    ? Colors.white
+                    : isRight
+                        ? C.green.withValues(alpha: .16)
+                        : isPicked
+                            ? C.red.withValues(alpha: .12)
+                            : Colors.white;
+                final edge = !answered
+                    ? C.blue.withValues(alpha: .35)
+                    : isRight
+                        ? C.green
+                        : isPicked
+                            ? C.red
+                            : C.blue.withValues(alpha: .22);
+                final label = !answered
+                    ? C.navy
+                    : isRight
+                        ? const Color(0xFF176B43)
+                        : isPicked
+                            ? const Color(0xFFB3261E)
+                            : C.navy.withValues(alpha: .8);
+                return SizedBox(
+                    width: width,
+                    child: OutlinedButton(
+                      onPressed: answered ? null : () => onAnswer(i),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: label,
+                        disabledForegroundColor: label,
+                        backgroundColor: tint,
+                        side: BorderSide(
+                            color: edge,
+                            width: answered && (isRight || isPicked) ? 1.8 : 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 9),
+                        textStyle: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w900),
+                      ),
+                      child: Text(
+                          '${String.fromCharCode(65 + i)}   ${_answers[i]}'),
+                    ));
+              }),
           ]);
         }),
         if (selectedAnswer != null) ...[
@@ -1419,8 +1420,7 @@ class _SessionFiveBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [Color(0xff0755ce), Color(0xff168df0)]),
+        color: const Color(0xff0755ce),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(children: [
@@ -1542,56 +1542,60 @@ class _AccelerationSignCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = positive ? C.green : C.red;
+    final deep = Color.lerp(color, C.navy, .30)!;
     final title = positive
         ? l10n(context, 'POSITIVE ACCELERATION', 'POSITIBONG AKSELERASYON')
         : l10n(context, 'NEGATIVE ACCELERATION', 'NEGATIBONG AKSELERASYON');
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: cardColor(context),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(color, Colors.white, .10)!, deep],
+        ),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: color, width: 1.5),
+        border: Border.all(color: Colors.white.withValues(alpha: .30)),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withValues(alpha: .05),
-              blurRadius: 8,
-              offset: const Offset(0, 3)),
+              color: deep.withValues(alpha: .35),
+              blurRadius: 12,
+              offset: const Offset(0, 5)),
         ],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-              color: color, borderRadius: BorderRadius.circular(11)),
-          child: Row(children: [
-            Icon(positive ? Icons.add_circle : Icons.remove_circle,
-                color: Colors.white, size: 20),
-            const SizedBox(width: 6),
-            Expanded(
-                child: Text(title,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13))),
-          ]),
-        ),
-        const SizedBox(height: 6),
+        Row(children: [
+          Icon(positive ? Icons.add_circle : Icons.remove_circle,
+              color: Colors.white, size: 21),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13.5,
+                      letterSpacing: .4))),
+        ]),
+        const SizedBox(height: 7),
         _SignBullet(
-            color: color,
+            color: Colors.white.withValues(alpha: .85),
+            textColor: Colors.white,
             text: positive
                 ? l10n(context, 'Velocity increases in the positive direction.',
                     'Tumataas ang velocity sa positibong direksiyon.')
                 : l10n(context, 'Velocity decreases in the positive direction.',
                     'Bumababa ang velocity sa positibong direksiyon.')),
         _SignBullet(
-            color: color,
+            color: Colors.white.withValues(alpha: .85),
+            textColor: Colors.white,
             text: positive
                 ? l10n(context, 'The object is speeding up.',
                     'Bumibilis ang bagay.')
                 : l10n(context, 'The object is slowing down.',
                     'Bumabagal ang bagay.')),
         _SignBullet(
-            color: color,
+            color: Colors.white.withValues(alpha: .85),
+            textColor: Colors.white,
             text: positive
                 ? l10n(context, 'Example: a car changes from 5 m/s to 15 m/s.',
                     'Halimbawa: nagbago ang takbo ng kotse mula 5 m/s hanggang 15 m/s.')
@@ -1600,11 +1604,11 @@ class _AccelerationSignCard extends StatelessWidget {
         const SizedBox(height: 5),
         _AccelerationVehicleScene(
             color: color, startSpeed: startSpeed, endSpeed: endSpeed),
-        const SizedBox(height: 5),
+        const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
           decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
+              color: Colors.white.withValues(alpha: .95),
               borderRadius: BorderRadius.circular(10)),
           child: Text(
             positive
@@ -1613,7 +1617,8 @@ class _AccelerationSignCard extends StatelessWidget {
                 : l10n(context, 'The car is slowing down.',
                     'Bumabagal ang kotse.'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            style: TextStyle(
+                color: deep, fontWeight: FontWeight.w900, fontSize: 12.5),
           ),
         ),
       ]),
@@ -1624,7 +1629,8 @@ class _AccelerationSignCard extends StatelessWidget {
 class _SignBullet extends StatelessWidget {
   final Color color;
   final String text;
-  const _SignBullet({required this.color, required this.text});
+  final Color? textColor;
+  const _SignBullet({required this.color, required this.text, this.textColor});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1637,12 +1643,13 @@ class _SignBullet extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
               child: Text(text,
-                  style: const TextStyle(fontSize: 12, height: 1.25))),
+                  style:
+                      TextStyle(fontSize: 12, height: 1.25, color: textColor))),
         ]),
       );
 }
 
-class _AccelerationVehicleScene extends StatelessWidget {
+class _AccelerationVehicleScene extends StatefulWidget {
   final Color color;
   final String startSpeed;
   final String endSpeed;
@@ -1650,42 +1657,212 @@ class _AccelerationVehicleScene extends StatelessWidget {
       {required this.color, required this.startSpeed, required this.endSpeed});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 5, 8, 7),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xffc8efff), Color(0xfff0fbff)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: Column(children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            _SpeedLabel(text: 'v = $startSpeed', color: color),
-            _SpeedLabel(text: 'v = $endSpeed', color: color),
-          ]),
-          const SizedBox(height: 3),
-          Row(children: [
-            CarWidget(width: 88, color: positiveCarColor(color)),
-            Expanded(
-              child: Icon(
-                Icons.arrow_right_alt_rounded,
-                color: color,
-                size: 38,
+  State<_AccelerationVehicleScene> createState() =>
+      _AccelerationVehicleSceneState();
+}
+
+class _AccelerationVehicleSceneState extends State<_AccelerationVehicleScene>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2600));
+
+  /// "15 m/s" -> 15.0 (the road markings move in proportion to it).
+  static double _parse(String label) =>
+      double.tryParse(label.split(' ').first) ?? 0;
+
+  double get _leftSpeed => _parse(widget.startSpeed);
+  double get _rightSpeed => _parse(widget.endSpeed);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AccelerationVehicleScene oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (AppScope.of(context).animation) {
+      if (!_c.isAnimating) _c.repeat();
+    } else {
+      _c
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// A tiny suspension bounce, quicker for the faster car.
+  double _bob(double t, double speed) {
+    final cycles = (speed / 6).clamp(.55, 3.2).toDouble();
+    return -2.0 * (0.5 - 0.5 * math.cos(2 * math.pi * t * cycles));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final carColor = widget.color == C.green ? C.red : C.blue;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(13),
+      child: SizedBox(
+        height: 104,
+        child: Stack(children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xffbfe8ff), Color(0xffeaf8ff)],
+                ),
               ),
             ),
-            CarWidget(width: 88, color: positiveCarColor(color)),
-          ]),
-          const SizedBox(height: 3),
-          Container(
-              height: 5,
-              decoration: BoxDecoration(
-                  color: const Color(0xff536174),
-                  borderRadius: BorderRadius.circular(5))),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 24,
+            height: 44,
+            child: CustomPaint(painter: CitySkylinePainter()),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(height: 26, color: const Color(0xff536174)),
+          ),
+          // Road markings scroll left at the speed printed above each car.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 12,
+            height: 3,
+            child: CustomPaint(
+              painter: _SpeedDashPainter(
+                animation: _c,
+                leftSpeed: _leftSpeed,
+                rightSpeed: _rightSpeed,
+                color: Colors.white.withValues(alpha: .85),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 8,
+            right: 8,
+            top: 6,
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _SpeedLabel(
+                      text: 'v = ${widget.startSpeed}', color: widget.color),
+                  _SpeedLabel(
+                      text: 'v = ${widget.endSpeed}', color: widget.color),
+                ]),
+          ),
+          Positioned(
+            left: 6,
+            right: 6,
+            bottom: 3,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final t = _c.value;
+                return Row(children: [
+                  Transform.translate(
+                    offset: Offset(0, _bob(t, _leftSpeed)),
+                    child: CarWidget(width: 84, color: carColor),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Transform.scale(
+                        scale:
+                            1 + .06 * (0.5 - 0.5 * math.cos(4 * math.pi * t)),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .85),
+                              shape: BoxShape.circle),
+                          child: Icon(Icons.arrow_right_alt_rounded,
+                              color: widget.color, size: 34),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Transform.translate(
+                    offset: Offset(0, _bob(t, _rightSpeed)),
+                    child: CarWidget(width: 84, color: carColor),
+                  ),
+                ]);
+              },
+            ),
+          ),
         ]),
-      );
+      ),
+    );
+  }
+}
 
-  Color positiveCarColor(Color accent) => accent == C.green ? C.red : C.blue;
+/// Dashed centre line whose left and right halves scroll at different rates,
+/// so the faster car visibly eats up more road.
+class _SpeedDashPainter extends CustomPainter {
+  final Animation<double> animation;
+  final double leftSpeed;
+  final double rightSpeed;
+  final Color color;
+
+  _SpeedDashPainter({
+    required this.animation,
+    required this.leftSpeed,
+    required this.rightSpeed,
+    required this.color,
+  }) : super(repaint: animation);
+
+  static const double _period = 36;
+  static const double _dash = 17;
+
+  // dp of road travelled per cycle for each m/s on the label.
+  static const double _dpPerSpeed = 9.6;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final mid = size.width / 2;
+    _paintHalf(
+        canvas, paint, size, 0, mid, animation.value * leftSpeed * _dpPerSpeed);
+    _paintHalf(canvas, paint, size, mid, size.width,
+        animation.value * rightSpeed * _dpPerSpeed);
+  }
+
+  void _paintHalf(Canvas canvas, Paint paint, Size size, double from, double to,
+      double travelled) {
+    if (to - from <= 0) return;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(from, 0, to - from, size.height));
+    final offset = travelled % _period;
+    final radius = Radius.circular(size.height / 2);
+    for (var x = from - _period - offset; x < to; x += _period) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, 0, _dash, size.height), radius),
+          paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpeedDashPainter old) =>
+      old.leftSpeed != leftSpeed ||
+      old.rightSpeed != rightSpeed ||
+      old.color != color ||
+      old.animation != animation;
 }
 
 class _SpeedLabel extends StatelessWidget {
@@ -1714,21 +1891,53 @@ class _SessionFiveTipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = important ? C.orange : C.blue;
-    return AppCard(
-      color: color.withValues(alpha: .12),
-      padding: const EdgeInsets.all(10),
+    final deep = Color.lerp(color, C.navy, .34)!;
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(color, Colors.white, .08)!, deep],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.white.withValues(alpha: .30)),
+        boxShadow: [
+          BoxShadow(
+              color: deep.withValues(alpha: .30),
+              blurRadius: 10,
+              offset: const Offset(0, 4)),
+        ],
+      ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(important ? Icons.warning_rounded : Icons.lightbulb_rounded,
-            color: color, size: 22),
-        const SizedBox(width: 7),
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .22),
+              shape: BoxShape.circle),
+          child: Icon(
+              important ? Icons.warning_rounded : Icons.lightbulb_rounded,
+              color: Colors.white,
+              size: 18),
+        ),
+        const SizedBox(width: 8),
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
-              style: TextStyle(
-                  color: color, fontWeight: FontWeight.w900, fontSize: 12)),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  letterSpacing: .3)),
           const SizedBox(height: 3),
-          Text(body, style: const TextStyle(fontSize: 11, height: 1.3)),
+          Text(body,
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: .95),
+                  fontSize: 11,
+                  height: 1.3)),
         ])),
       ]),
     );
@@ -1744,8 +1953,7 @@ class _SessionSixBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [Color(0xff0755ce), Color(0xff168df0)]),
+        color: const Color(0xff0755ce),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(children: [
@@ -2172,12 +2380,25 @@ class _SessionTwoLessonContentState extends State<_SessionTwoLessonContent> {
   Widget build(BuildContext context) {
     final tagalog = AppScope.of(context).tagalog;
     final vehicleOptions = <(VehicleType, String, String)>[
-      (VehicleType.autoRickshaw, 'Auto rickshaw', 'Auto-rickshaw'),
+      (VehicleType.autoRickshaw, 'Bao-Bao', 'Bao-Bao'),
       (VehicleType.car, 'Car', 'Kotse'),
       (VehicleType.bicycle, 'Bicycle', 'Bisikleta'),
       (VehicleType.bus, 'Bus', 'Bus'),
-      (VehicleType.train, 'Train', 'Tren'),
     ];
+    final vehicleName = switch (_vehicle) {
+      VehicleType.bicycle => 'bicycle',
+      VehicleType.car => 'car',
+      VehicleType.bus => 'bus',
+      VehicleType.autoRickshaw => 'bao-bao',
+      _ => 'vehicle',
+    };
+    final vehicleNameTl = switch (_vehicle) {
+      VehicleType.bicycle => 'bisikleta',
+      VehicleType.car => 'kotse',
+      VehicleType.bus => 'bus',
+      VehicleType.autoRickshaw => 'bao-bao',
+      _ => 'sasakyan',
+    };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       AppCard(
@@ -2282,8 +2503,8 @@ class _SessionTwoLessonContentState extends State<_SessionTwoLessonContent> {
           values: '10 m/s · lane change',
           explanation: l10n(
               context,
-              'The bicycle moves into the next lane. Its direction changes even though its speed stays the same.',
-              'Lumilipat ang bisikleta sa katabing lane. Nagbabago ang direksiyon nito kahit pareho ang bilis.'),
+              'The $vehicleName moves into the next lane. Its direction changes even though its speed stays the same.',
+              'Lumilipat ang $vehicleNameTl sa katabing lane. Nagbabago ang direksiyon nito kahit pareho ang bilis.'),
           laneChange: true,
         ),
       ]),
@@ -2478,25 +2699,35 @@ class _SessionTwoMotionCardState extends State<_SessionTwoMotionCard>
             builder: (context, _) {
               final progress =
                   Curves.easeInOut.transform(_laneController.value);
-              final bikeWidth = math.min(44.0, constraints.maxWidth * .2);
-              final endX = math.max(0.0, constraints.maxWidth - bikeWidth);
               const sceneHeight = 86.0;
-              final forward =
-                  _laneController.status != AnimationStatus.reverse;
-              var bikePos = Offset.zero;
-              var bikeAngle = 0.0;
-              if (widget.vehicle == VehicleType.bicycle) {
-                final lanePath = _LaneChangeRoadPainter.lanePathOf(
-                    Size(constraints.maxWidth, sceneHeight));
-                final metric = lanePath.computeMetrics().first;
-                final tangent = metric.getTangentForOffset(
-                    (metric.length * progress).clamp(0.0, metric.length));
-                if (tangent != null) {
-                  bikePos = tangent.position;
-                  var angle = math.atan2(tangent.vector.dy, tangent.vector.dx);
-                  if (!forward) angle += math.pi;
-                  // The sprite artwork faces down; align it with the ride.
-                  bikeAngle = angle - math.pi / 2;
+              final forward = _laneController.status != AnimationStatus.reverse;
+              final isBike = widget.vehicle == VehicleType.bicycle;
+              final guidePath = isBike
+                  ? _LaneChangeRoadPainter.lanePathOf(
+                      Size(constraints.maxWidth, sceneHeight))
+                  : _LaneChangeRoadPainter.vehiclePathOf(
+                      Size(constraints.maxWidth, sceneHeight));
+              final metric = guidePath.computeMetrics().first;
+              final tangent = metric.getTangentForOffset(
+                  (metric.length * progress).clamp(0.0, metric.length));
+              var spritePos = Offset.zero;
+              var spriteAngle = 0.0;
+              var flipX = false;
+              if (tangent != null) {
+                spritePos = tangent.position;
+                var dx = tangent.vector.dx;
+                var dy = tangent.vector.dy;
+                if (!forward) {
+                  // Riding back the other way: face the opposite heading.
+                  dx = -dx;
+                  dy = -dy;
+                }
+                if (isBike) {
+                  // The bike sprite artwork faces down; align it with the ride.
+                  spriteAngle = math.atan2(dy, dx) - math.pi / 2;
+                } else {
+                  // Side-view sprites stay horizontal — just face travel way.
+                  flipX = dx < 0;
                 }
               }
               return ClipRRect(
@@ -2504,40 +2735,35 @@ class _SessionTwoMotionCardState extends State<_SessionTwoMotionCard>
                 child: Stack(children: [
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _LaneChangeRoadPainter(color: widget.color),
+                      painter: _LaneChangeRoadPainter(
+                          color: widget.color, vehiclePath: !isBike),
                     ),
                   ),
-                  if (widget.vehicle == VehicleType.bicycle)
-                    Positioned(
-                      left: bikePos.dx,
-                      top: bikePos.dy,
-                      child: FractionalTranslation(
-                        translation: const Offset(-0.5, -0.5),
-                        child: Transform.rotate(
-                          angle: bikeAngle,
-                          child: Image.asset(
-                            'assets/images/top_down_biker.png',
-                            width: 30,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Positioned(
-                      left: 6 + (endX - 6) * progress,
-                      bottom: 1 + 40 * progress,
-                      child: Transform.scale(
-                        scaleX: _laneController.status == AnimationStatus.reverse
-                            ? -1
-                            : 1,
-                        child: VehicleWidget(
-                          type: widget.vehicle,
-                          width: bikeWidth,
-                          spin: math.sin(progress * math.pi) * 4,
-                        ),
-                      ),
+                  Positioned(
+                    left: spritePos.dx,
+                    top: spritePos.dy,
+                    child: FractionalTranslation(
+                      translation: const Offset(-0.5, -0.5),
+                      child: isBike
+                          ? Transform.rotate(
+                              // The sprite artwork faces down; align with ride.
+                              angle: spriteAngle,
+                              child: Image.asset(
+                                'assets/images/top_down_biker.png',
+                                width: 30,
+                                fit: BoxFit.contain,
+                              ),
+                            )
+                          : Transform.scale(
+                              scaleX: flipX ? -1 : 1,
+                              child: VehicleWidget(
+                                type: widget.vehicle,
+                                width: 44,
+                                spin: math.sin(progress * math.pi) * 4,
+                              ),
+                            ),
                     ),
+                  ),
                 ]),
               );
             },
@@ -2590,9 +2816,12 @@ class _SessionTwoMotionCardState extends State<_SessionTwoMotionCard>
                   ),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: VehicleWidget(
-                      type: widget.vehicle,
-                      width: widget.vehicle == VehicleType.bicycle ? 40 : 54,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: VehicleWidget(
+                        type: widget.vehicle,
+                        width: widget.vehicle == VehicleType.bicycle ? 40 : 50,
+                      ),
                     ),
                   ),
                 ]),
@@ -2612,7 +2841,8 @@ class _SessionTwoMotionCardState extends State<_SessionTwoMotionCard>
 
 class _LaneChangeRoadPainter extends CustomPainter {
   final Color color;
-  const _LaneChangeRoadPainter({required this.color});
+  final bool vehiclePath;
+  const _LaneChangeRoadPainter({required this.color, this.vehiclePath = false});
 
   // Shared lane geometry: rider enters from the right, rides straight to the
   // intersection, then turns right across it. Used by the road painter and by
@@ -2622,6 +2852,13 @@ class _LaneChangeRoadPainter extends CustomPainter {
     ..lineTo(size.width * .42, size.height * .55)
     ..cubicTo(size.width * .30, size.height * .55, size.width * .26,
         size.height * .44, size.width * .26, size.height * .30);
+
+  // Gentler guide for the other vehicles: a lane-change S-curve that stays on
+  // the horizontal road instead of sweeping through the intersection.
+  static Path vehiclePathOf(Size size) => Path()
+    ..moveTo(size.width - 10, size.height * .72)
+    ..cubicTo(size.width * .72, size.height * .72, size.width * .55,
+        size.height * .38, size.width * .30, size.height * .38);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2657,21 +2894,28 @@ class _LaneChangeRoadPainter extends CustomPainter {
           Offset(midX, math.min(y + 10, size.height)), laneMark);
     }
 
-    final lanePath = lanePathOf(size);
+    final guidePath = vehiclePath ? vehiclePathOf(size) : lanePathOf(size);
+    final end = vehiclePath
+        ? Offset(size.width * .30, size.height * .38)
+        : Offset(size.width * .26, size.height * .26);
     canvas.drawPath(
-      lanePath,
+      guidePath,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round,
     );
-    final end = Offset(size.width * .26, size.height * .26);
     canvas.drawCircle(end, 3, Paint()..color = Colors.white);
-    final arrow = Path()
-      ..moveTo(end.dx - 5, end.dy + 7)
-      ..lineTo(end.dx, end.dy)
-      ..lineTo(end.dx + 5, end.dy + 7);
+    final arrow = vehiclePath
+        ? (Path()
+          ..moveTo(end.dx + 5, end.dy + 7)
+          ..lineTo(end.dx, end.dy)
+          ..lineTo(end.dx + 5, end.dy - 7))
+        : (Path()
+          ..moveTo(end.dx - 5, end.dy + 7)
+          ..lineTo(end.dx, end.dy)
+          ..lineTo(end.dx + 5, end.dy + 7));
     canvas.drawPath(
       arrow,
       Paint()
@@ -2685,6 +2929,115 @@ class _LaneChangeRoadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LaneChangeRoadPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.vehiclePath != vehiclePath;
+}
+
+// Overhead four-way intersection for the "turns north" example: the bus comes
+// up the southern approach and turns right (east). The bus itself is drawn by
+// the card on top of this background.
+class _IntersectionTurnPainter extends CustomPainter {
+  final Color color;
+  const _IntersectionTurnPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final roadTop = h * .20;
+    final roadBottom = h * .66;
+    final vLeft = w * .20;
+    final vRight = w * .56;
+    final laneX = (vLeft + vRight) / 2;
+    final laneY = (roadTop + roadBottom) / 2;
+
+    // Grass verge in the four corner blocks.
+    canvas.drawRect(
+        Offset.zero & size, Paint()..color = const Color(0xFFCBE6C7));
+    final tuft = Paint()
+      ..color = const Color(0xFF9FD39B)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 22; i++) {
+      final x = (i * 37.0 + 11) % w;
+      final y = 5 + (i * 23.0) % (h - 10);
+      final onRoadX = x > vLeft - 5 && x < vRight + 5;
+      final onRoadY = y > roadTop - 5 && y < roadBottom + 5;
+      if (onRoadX || onRoadY) continue;
+      canvas.drawLine(Offset(x, y), Offset(x, y - 2.6), tuft);
+    }
+
+    // Crossroads: a full-width horizontal road and a full-height vertical road.
+    final asphalt = Paint()..color = const Color(0xFF46525E);
+    canvas.drawRect(
+        Rect.fromLTWH(0, roadTop, w, roadBottom - roadTop), asphalt);
+    canvas.drawRect(Rect.fromLTWH(vLeft, 0, vRight - vLeft, h), asphalt);
+
+    // Kerb lines around the four road arms (junction left open).
+    final kerb = Paint()
+      ..color = Colors.white.withValues(alpha: .26)
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(vLeft, 0), Offset(vLeft, roadTop), kerb);
+    canvas.drawLine(Offset(vRight, 0), Offset(vRight, roadTop), kerb);
+    canvas.drawLine(Offset(vLeft, roadBottom), Offset(vLeft, h), kerb);
+    canvas.drawLine(Offset(vRight, roadBottom), Offset(vRight, h), kerb);
+    canvas.drawLine(Offset(0, roadTop), Offset(vLeft, roadTop), kerb);
+    canvas.drawLine(Offset(vRight, roadTop), Offset(w, roadTop), kerb);
+    canvas.drawLine(Offset(0, roadBottom), Offset(vLeft, roadBottom), kerb);
+    canvas.drawLine(Offset(vRight, roadBottom), Offset(w, roadBottom), kerb);
+
+    // Dashed centre lines on each arm, leaving the junction clear.
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: .82)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (var x = 7.0; x < w - 6; x += 18) {
+      if (x + 9 > vLeft - 4 && x < vRight + 4) continue;
+      canvas.drawLine(
+          Offset(x, laneY), Offset(math.min(x + 9, w - 6), laneY), dash);
+    }
+    for (var y = 6.0; y < h - 5; y += 18) {
+      if (y + 9 > roadTop - 4 && y < roadBottom + 4) continue;
+      canvas.drawLine(
+          Offset(laneX, y), Offset(laneX, math.min(y + 9, h - 5)), dash);
+    }
+
+    // Travel path: up the southern approach, then a smooth right turn east.
+    final startX = (laneX + vRight) / 2;
+    final turnY = (laneY + roadBottom) / 2;
+    final start = Offset(startX, h - 2);
+    final end = Offset(w * .90, turnY);
+    final guide = Path()
+      ..moveTo(start.dx, start.dy)
+      ..lineTo(startX, roadBottom + 6)
+      ..cubicTo(startX, turnY, vRight + 12, turnY, vRight + 30, turnY)
+      ..lineTo(end.dx, end.dy);
+    canvas.drawPath(
+      guide,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    final arrow = Path()
+      ..moveTo(end.dx - 7, end.dy - 5)
+      ..lineTo(end.dx, end.dy)
+      ..lineTo(end.dx - 7, end.dy + 5);
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _IntersectionTurnPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
@@ -2808,39 +3161,30 @@ class _SessionTwoPracticalCard extends StatelessWidget {
                           (roadMarker == _RoadMarker.none ? .70 : .58),
                       118.0);
                   if (curvedRoad) {
-                    // Overhead intersection scene, same style as the lane
-                    // change card: approach from the right, turn right at the
-                    // crossing (the bus "turns north").
-                    final metric = _LaneChangeRoadPainter.lanePathOf(
-                            Size(constraints.maxWidth, 72))
-                        .computeMetrics()
-                        .first;
-                    final tangent =
-                        metric.getTangentForOffset(metric.length * .75)!;
-                    final angle =
-                        math.atan2(tangent.vector.dy, tangent.vector.dx) -
-                            math.pi; // the bus artwork faces left
+                    // Overhead intersection: the bus comes up the southern
+                    // approach and turns right (east) at the crossing.
+                    final w = constraints.maxWidth;
+                    final h = constraints.maxHeight;
+                    final busWidth = math.min(52.0, w * .42);
                     return Stack(children: [
                       Positioned.fill(
                         child: CustomPaint(
-                            painter: _LaneChangeRoadPainter(color: color)),
+                            painter: _IntersectionTurnPainter(color: color)),
                       ),
                       Positioned(
-                        left: tangent.position.dx,
-                        top: tangent.position.dy,
+                        left: w * .44,
+                        top: h * .60,
                         child: FractionalTranslation(
                           translation: const Offset(-0.5, -0.5),
                           child: Transform.rotate(
-                            angle: angle,
-                            child: _TopDownBus(
-                                width:
-                                    math.min(58.0, constraints.maxWidth * .48)),
+                            angle: math.pi - 1.1,
+                            child: _TopDownBus(width: busWidth),
                           ),
                         ),
                       ),
                       Positioned(
                         right: 7,
-                        top: 8,
+                        bottom: 6,
                         child: _markerBadge(),
                       ),
                     ]);
@@ -3040,13 +3384,8 @@ class _TagbilaranRoadPainter extends CustomPainter {
       final roadPath = Path()
         ..moveTo(-size.width * .05, size.height * .80)
         ..lineTo(size.width * .42, size.height * .80)
-        ..cubicTo(
-            size.width * .70,
-            size.height * .80,
-            size.width * .86,
-            size.height * .62,
-            size.width * .96,
-            size.height * .44)
+        ..cubicTo(size.width * .70, size.height * .80, size.width * .86,
+            size.height * .62, size.width * .96, size.height * .44)
         ..lineTo(size.width * 1.06, size.height * .38);
       canvas.drawPath(
         roadPath,
@@ -3212,39 +3551,56 @@ class _TermTile extends StatelessWidget {
       required this.formula});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: width,
-        child: AppCard(
-          color: color.withValues(alpha: .09),
-          padding: const EdgeInsets.all(10),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              CircleAvatar(
-                  radius: 11,
-                  backgroundColor: color,
-                  child: Text(number,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold))),
-              const SizedBox(width: 5),
-              Expanded(
-                  child: Text(term,
-                      style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12)))
-            ]),
-            const SizedBox(height: 7),
-            Text(meaning, style: const TextStyle(fontSize: 11, height: 1.25)),
-            const SizedBox(height: 5),
-            Text(formula,
-                style: TextStyle(
-                    color: color, fontWeight: FontWeight.w600, fontSize: 10)),
-          ]),
+  Widget build(BuildContext context) {
+    // The tiles used to be a 9%-opacity wash, which disappeared against the
+    // sky-blue page. Solid white cards keep the colour coding but stay legible.
+    final accent = Color.lerp(color, Colors.black, .22)!;
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: cardColor(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: .45), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-      );
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            CircleAvatar(
+                radius: 11,
+                backgroundColor: color,
+                child: Text(number,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold))),
+            const SizedBox(width: 5),
+            Expanded(
+                child: Text(term,
+                    style: TextStyle(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12)))
+          ]),
+          const SizedBox(height: 7),
+          Text(meaning,
+              style:
+                  TextStyle(fontSize: 11, height: 1.25, color: ink(context))),
+          const SizedBox(height: 5),
+          Text(formula,
+              style: TextStyle(
+                  color: accent, fontWeight: FontWeight.w600, fontSize: 10)),
+        ]),
+      ),
+    );
+  }
 }
 
 // A looping animation: the car moves, and the dots show equal time steps.
@@ -3270,7 +3626,7 @@ class _MotionSceneState extends State<MotionScene>
   late int _vehicleIndex;
 
   static const _vehicles = <_VehicleOption>[
-    _VehicleOption('Auto rickshaw', VehicleType.autoRickshaw, 'Auto-rickshaw'),
+    _VehicleOption('Bao-Bao', VehicleType.autoRickshaw, 'Bao-Bao'),
     _VehicleOption('Car', VehicleType.car, 'Kotse'),
     _VehicleOption('Bicycle', VehicleType.bicycle, 'Bisikleta'),
     _VehicleOption('Bus', VehicleType.bus, 'Bus'),
@@ -3369,8 +3725,13 @@ class _MotionSceneState extends State<MotionScene>
                     child: Row(children: [
                       VehicleWidget(type: _vehicles[i].type, width: 32),
                       const SizedBox(width: 8),
-                      Text(l10n(
-                          context, _vehicles[i].name, _vehicles[i].nameTl)),
+                      Expanded(
+                        child: Text(
+                            l10n(context, _vehicles[i].name,
+                                _vehicles[i].nameTl),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ),
                     ]),
                   ),
               ],
@@ -3391,16 +3752,10 @@ class _MotionSceneState extends State<MotionScene>
               builder: (context, _) {
                 final x = (w - vehicleW) * _curve.transform(_c.value);
                 return Stack(children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 10,
-                    height: 44,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3A4252),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: CustomPaint(painter: _MotionBackdropPainter()),
                     ),
                   ),
                   for (int k = 0; k <= 6; k++)
@@ -3448,6 +3803,89 @@ class _VehicleOption {
   const _VehicleOption(this.name, this.type, this.nameTl);
 }
 
+/// Scenic backdrop for [MotionScene]: sky, sun, clouds, hills, grass,
+/// a road with a dashed center line and roadside trees.
+class _MotionBackdropPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+
+    // Sky
+    canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF8ED6FF), Color(0xFFDDF4FF)],
+          ).createShader(rect));
+
+    // Sun
+    canvas.drawCircle(
+        Offset(w - 26, 20), 11, Paint()..color = const Color(0xFFFFE066));
+
+    // Clouds
+    final cloud = Paint()..color = Colors.white.withValues(alpha: .92);
+    canvas.drawOval(Rect.fromLTWH(w * .10, 16, 34, 12), cloud);
+    canvas.drawOval(Rect.fromLTWH(w * .14, 9, 26, 12), cloud);
+    canvas.drawOval(Rect.fromLTWH(w * .55, 22, 30, 10), cloud);
+
+    // Distant hills
+    final hills = Path()
+      ..moveTo(0, h * .52)
+      ..quadraticBezierTo(w * .18, h * .34, w * .36, h * .52)
+      ..quadraticBezierTo(w * .52, h * .36, w * .70, h * .52)
+      ..quadraticBezierTo(w * .85, h * .40, w, h * .52)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(hills, Paint()..color = const Color(0xFFB7E7A0));
+
+    // Grass
+    canvas.drawRect(Rect.fromLTWH(0, h * .52, w, h * .48),
+        Paint()..color = const Color(0xFF79CF54));
+
+    // Road (bottom band)
+    final roadTop = h - 44;
+    canvas.drawRect(Rect.fromLTWH(0, roadTop, w, h - roadTop),
+        Paint()..color = const Color(0xFF3A4252));
+
+    // Kerb line
+    canvas.drawRect(Rect.fromLTWH(0, roadTop, w, 3),
+        Paint()..color = const Color(0xFFE8EDF5));
+
+    // Dashed center line
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: .75)
+      ..strokeWidth = 2;
+    for (double x = 4; x < w; x += 26) {
+      canvas.drawLine(
+          Offset(x, roadTop + 22), Offset(x + 12, roadTop + 22), dash);
+    }
+
+    // Roadside trees
+    void tree(double x, double baseY, double s) {
+      canvas.drawRect(Rect.fromLTWH(x - 2 * s, baseY - 10 * s, 4 * s, 10 * s),
+          Paint()..color = const Color(0xFF7A5230));
+      canvas.drawCircle(Offset(x, baseY - 15 * s), 8 * s,
+          Paint()..color = const Color(0xFF2E9E4F));
+      canvas.drawCircle(Offset(x - 5 * s, baseY - 11 * s), 6 * s,
+          Paint()..color = const Color(0xFF43C168));
+      canvas.drawCircle(Offset(x + 5 * s, baseY - 11 * s), 6 * s,
+          Paint()..color = const Color(0xFF43C168));
+    }
+
+    tree(15, roadTop + 2, .9);
+    tree(w - 16, roadTop + 1, .75);
+    if (w > 260) tree(w * .32, roadTop + 1, .6);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 // ---------------- Session 8: Acceleration Review ----------------
 
 class _SessionEightBanner extends StatelessWidget {
@@ -3457,11 +3895,7 @@ class _SessionEightBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xff0755ce), Color(0xff168df0)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: const Color(0xff0755ce),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -3845,38 +4279,31 @@ class _AnimatedReviewCar extends StatelessWidget {
             parent: animation,
             curve: accelerating ? Curves.easeInCubic : Curves.easeOutCubic,
           );
-          return Stack(alignment: Alignment.centerLeft, children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 4,
-              child: Container(
-                height: 3,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .22),
-                  borderRadius: BorderRadius.circular(3),
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Stack(alignment: Alignment.centerLeft, children: [
+              const Positioned.fill(
+                  child: _MiniScene(kind: _MiniSceneKind.road)),
+              AnimatedBuilder(
+                animation: motion,
+                builder: (context, child) => Positioned(
+                  left: travel * motion.value,
+                  bottom: 3,
+                  child: Opacity(
+                    opacity: motion.value > .94 ? (1 - motion.value) / .06 : 1,
+                    child: child,
+                  ),
                 ),
+                child: CarWidget(width: carWidth, color: color),
               ),
-            ),
-            AnimatedBuilder(
-              animation: motion,
-              builder: (context, child) => Positioned(
-                left: travel * motion.value,
-                bottom: 3,
-                child: Opacity(
-                  opacity: motion.value > .94 ? (1 - motion.value) / .06 : 1,
-                  child: child,
-                ),
+              Positioned(
+                right: 2,
+                top: 0,
+                child: Icon(Icons.arrow_forward_rounded,
+                    size: 17, color: color.withValues(alpha: .8)),
               ),
-              child: CarWidget(width: carWidth, color: color),
-            ),
-            Positioned(
-              right: 2,
-              top: 0,
-              child: Icon(Icons.arrow_forward_rounded,
-                  size: 17, color: color.withValues(alpha: .8)),
-            ),
-          ]);
+            ]),
+          );
         }),
       );
 }
@@ -3924,6 +4351,309 @@ class _ReviewGraphCard extends StatelessWidget {
       );
 }
 
+/// Illustrated backdrop used behind the mini vehicle animations in the
+/// review section (car / bus / bicycle / airplane / ball).
+enum _MiniSceneKind { road, path, runway, meadow }
+
+class _MiniScene extends StatelessWidget {
+  final _MiniSceneKind kind;
+  const _MiniScene({required this.kind});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _MiniScenePainter(kind: kind, dark: isDark(context)),
+        child: const SizedBox.expand(),
+      );
+}
+
+class _MiniScenePainter extends CustomPainter {
+  final _MiniSceneKind kind;
+  final bool dark;
+  const _MiniScenePainter({required this.kind, required this.dark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final skyRect = Offset.zero & size;
+    canvas.drawRect(
+      skyRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF12233F), Color(0xFF1C4160)]
+              : const [Color(0xFFA6E2FF), Color(0xFFEAF8FF)],
+        ).createShader(skyRect),
+    );
+
+    // sun / moon
+    final sun = Offset(w * .80, h * .22);
+    if (dark) {
+      canvas.drawCircle(sun, h * .09, Paint()..color = const Color(0xFFEAF2FF));
+    } else {
+      canvas.drawCircle(sun, h * .19,
+          Paint()..color = const Color(0xFFFFE066).withValues(alpha: .26));
+      canvas.drawCircle(
+          sun, h * .095, Paint()..color = const Color(0xFFFFD93D));
+    }
+
+    // clouds
+    final cloud = Paint()
+      ..color = Colors.white.withValues(alpha: dark ? .08 : .82);
+    _puff(canvas, Offset(w * .18, h * .28), h * .095, cloud);
+    _puff(canvas, Offset(w * .46, h * .15), h * .07, cloud);
+
+    // soft rolling hills
+    final hill = Paint()
+      ..color = dark ? const Color(0xFF1D4633) : const Color(0xFF9CE3AA);
+    canvas.drawOval(Rect.fromLTRB(-w * .18, h * .46, w * .52, h * .86), hill);
+    canvas.drawOval(Rect.fromLTRB(w * .46, h * .42, w * 1.18, h * .86), hill);
+
+    if (kind == _MiniSceneKind.runway) {
+      _airport(canvas, w, h);
+    } else {
+      _field(canvas, w, h);
+      if (kind == _MiniSceneKind.meadow || kind == _MiniSceneKind.path) {
+        final leaf = Paint()
+          ..color = dark ? const Color(0xFF2C6B45) : const Color(0xFF4CB35F);
+        _tree(canvas, Offset(w * .07, h * .72), h * .34, leaf);
+        _tree(canvas, Offset(w * .93, h * .70), h * .30, leaf);
+        if (kind == _MiniSceneKind.path) {
+          _path(canvas, w, h);
+        } else {
+          final bush = Paint()
+            ..color = dark ? const Color(0xFF245E3D) : const Color(0xFF3FA34D);
+          _bush(canvas, Offset(w * .20, h * .93), h * .05, bush);
+          _bush(canvas, Offset(w * .78, h * .88), h * .04, bush);
+        }
+      } else {
+        final leaf = Paint()
+          ..color = dark ? const Color(0xFF2C6B45) : const Color(0xFF4CB35F);
+        _tree(canvas, Offset(w * .06, h * .70), h * .34, leaf);
+        _tree(canvas, Offset(w * .94, h * .69), h * .30, leaf);
+        _road(canvas, w, h, h * .68);
+      }
+    }
+  }
+
+  /// Small airport backdrop: terminal + control tower, runway with markings.
+  void _airport(Canvas canvas, double w, double h) {
+    // airfield grass
+    final grassRect = Rect.fromLTWH(0, h * .56, w, h * .44);
+    canvas.drawRect(
+      grassRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF1D4A34), Color(0xFF143527)]
+              : const [Color(0xFF8BDF7B), Color(0xFF59C459)],
+        ).createShader(grassRect),
+    );
+
+    // faded hills on the horizon
+    final hill = Paint()
+      ..color = dark ? const Color(0xFF22503A) : const Color(0xFFB6E8B8);
+    canvas.drawOval(Rect.fromLTRB(-w * .25, h * .46, w * .62, h * .76), hill);
+    canvas.drawOval(Rect.fromLTRB(w * .50, h * .50, w * 1.25, h * .76), hill);
+
+    final body = Paint()
+      ..color = dark ? const Color(0xFF293952) : const Color(0xFFE9EFF7);
+    final roof = Paint()
+      ..color = dark ? const Color(0xFF1F2B40) : const Color(0xFFC9D5E4);
+    final glass = Paint()
+      ..color = dark ? const Color(0xFF2A5A80) : const Color(0xFF79C6EF);
+
+    // terminal building (right)
+    final tx = w * .56;
+    final tw = w * .42;
+    final top = h * .42;
+    final bh = h * .30;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromLTWH(tx, top, tw, bh), Radius.circular(h * .035)),
+      body,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromLTWH(tx, top, tw, h * .055), Radius.circular(h * .025)),
+      roof,
+    );
+    // glass window band
+    final band =
+        Rect.fromLTWH(tx + w * .018, top + h * .085, tw - w * .036, h * .075);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(band, Radius.circular(h * .018)),
+      glass,
+    );
+    final mullion = Paint()
+      ..color =
+          (dark ? const Color(0xFF3E6F94) : Colors.white).withValues(alpha: .7);
+    for (var i = 1; i < 5; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+            band.left + i * band.width / 5, band.top, .8, band.height),
+        mullion,
+      );
+    }
+    // jet bridge
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromLTWH(tx + w * .04, top + bh * .70, w * .10, h * .10),
+          Radius.circular(h * .02)),
+      roof,
+    );
+
+    // control tower
+    final cx = w * .47;
+    final shaftW = w * .045;
+    canvas.drawRect(Rect.fromLTWH(cx, h * .40, shaftW, h * .34), body);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromLTWH(cx - w * .022, h * .30, shaftW + w * .044, h * .11),
+          Radius.circular(h * .02)),
+      glass,
+    );
+    canvas.drawRect(
+        Rect.fromLTWH(cx - w * .025, h * .29, shaftW + w * .05, h * .018),
+        roof);
+    canvas.drawRect(
+        Rect.fromLTWH(cx + shaftW * .45, h * .21, .9, h * .08), roof);
+    canvas.drawCircle(Offset(cx + shaftW * .45, h * .21), h * .012,
+        Paint()..color = const Color(0xFFE5483F));
+
+    // runway
+    final rTop = h * .73;
+    canvas.drawRect(
+      Rect.fromLTWH(0, rTop, w, h - rTop),
+      Paint()..color = dark ? const Color(0xFF242C3A) : const Color(0xFF4A5563),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, rTop + 1.6, w, 1.1),
+      Paint()..color = Colors.white.withValues(alpha: .55),
+    );
+    final midY = rTop + (h - rTop) * .52;
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: dark ? .4 : .85);
+    final dashW = w * .07;
+    for (var x = w * .03; x < w - 2; x += dashW * 2.4) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, midY - .9, dashW, 1.8), const Radius.circular(1)),
+        dash,
+      );
+    }
+    final light = Paint()..color = const Color(0xFFFFE082);
+    for (var x = w * .06; x < w; x += w * .12) {
+      canvas.drawCircle(Offset(x, rTop + 1.1), 1.0, light);
+    }
+  }
+
+  void _field(Canvas canvas, double w, double h) {
+    final rect = Rect.fromLTWH(0, h * .58, w, h * .42);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF1D4A34), Color(0xFF143527)]
+              : const [Color(0xFF8BDF7B), Color(0xFF59C459)],
+        ).createShader(rect),
+    );
+  }
+
+  void _road(Canvas canvas, double w, double h, double top) {
+    canvas.drawRect(
+      Rect.fromLTWH(0, top, w, h - top),
+      Paint()
+        ..color = dark
+            ? const Color(0xFF2A3342)
+            : (kind == _MiniSceneKind.runway
+                ? const Color(0xFF4C5563)
+                : const Color(0xFF5B6472)),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, top + 2, w, 1.2),
+      Paint()..color = Colors.white.withValues(alpha: dark ? .4 : .8),
+    );
+    final midY = top + (h - top) * .56;
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: dark ? .35 : .8);
+    final dashW = w * (kind == _MiniSceneKind.runway ? .14 : .09);
+    for (var x = w * .04; x < w - 2; x += dashW * 2.1) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, midY - .8, dashW, 1.6), const Radius.circular(1)),
+        dash,
+      );
+    }
+  }
+
+  void _path(Canvas canvas, double w, double h) {
+    final rect = Rect.fromLTWH(0, h * .74, w, h * .2);
+    canvas.drawRect(
+      rect,
+      Paint()..color = dark ? const Color(0xFF3B4A63) : const Color(0xFFD7E0E8),
+    );
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: dark ? .3 : .8);
+    for (var x = w * .05; x < w - 2; x += w * .12) {
+      canvas.drawRect(Rect.fromLTWH(x, h * .84 - .7, w * .05, 1.4), line);
+    }
+  }
+
+  void _puff(Canvas canvas, Offset c, double r, Paint paint) {
+    canvas.drawCircle(Offset(c.dx - r * 1.15, c.dy + r * .15), r * .68, paint);
+    canvas.drawCircle(Offset(c.dx, c.dy - r * .3), r, paint);
+    canvas.drawCircle(Offset(c.dx + r * 1.1, c.dy + r * .1), r * .72, paint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: Offset(c.dx, c.dy + r * .38),
+            width: r * 3.2,
+            height: r * .95),
+        Radius.circular(r * .5),
+      ),
+      paint,
+    );
+  }
+
+  void _tree(Canvas canvas, Offset base, double s, Paint leaf) {
+    final trunk = Paint()
+      ..color = dark ? const Color(0xFF5A4026) : const Color(0xFF8A5A2B);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: Offset(base.dx, base.dy - s * .2),
+            width: s * .16,
+            height: s * .4),
+        Radius.circular(s * .04),
+      ),
+      trunk,
+    );
+    canvas.drawCircle(
+        Offset(base.dx - s * .16, base.dy - s * .52), s * .26, leaf);
+    canvas.drawCircle(
+        Offset(base.dx + s * .17, base.dy - s * .55), s * .24, leaf);
+    canvas.drawCircle(Offset(base.dx, base.dy - s * .76), s * .28, leaf);
+  }
+
+  void _bush(Canvas canvas, Offset c, double r, Paint paint) {
+    canvas.drawCircle(Offset(c.dx - r * .9, c.dy), r * .8, paint);
+    canvas.drawCircle(Offset(c.dx + r * .85, c.dy), r * .72, paint);
+    canvas.drawCircle(c, r, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniScenePainter old) =>
+      old.kind != kind || old.dark != dark;
+}
+
 enum _ExampleMotion { accelerate, brake, turn, takeoff, bounce }
 
 class _ReviewExample extends StatefulWidget {
@@ -3954,6 +4684,13 @@ class _ReviewExampleState extends State<_ReviewExample>
     super.dispose();
   }
 
+  _MiniSceneKind get _miniKind => switch (widget.motion) {
+        _ExampleMotion.turn => _MiniSceneKind.path,
+        _ExampleMotion.takeoff => _MiniSceneKind.runway,
+        _ExampleMotion.bounce => _MiniSceneKind.meadow,
+        _ => _MiniSceneKind.road,
+      };
+
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
@@ -3963,11 +4700,14 @@ class _ReviewExampleState extends State<_ReviewExample>
             border: Border.all(color: widget.color.withValues(alpha: .35))),
         child: Column(children: [
           SizedBox(
-            height: 52,
+            height: 56,
             child: LayoutBuilder(builder: (context, constraints) {
-              final objectWidth =
-                  widget.motion == _ExampleMotion.takeoff ? 60.0 : 52.0;
-              final travel = math.max(0.0, constraints.maxWidth - objectWidth);
+              final vehicleWidth = widget.motion == _ExampleMotion.takeoff
+                  ? 60.0
+                  : widget.vehicle == VehicleType.bicycle
+                      ? 38.0
+                      : 50.0;
+              final travel = math.max(0.0, constraints.maxWidth - vehicleWidth);
               return AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) {
@@ -4002,29 +4742,23 @@ class _ReviewExampleState extends State<_ReviewExample>
                           ? const Icon(Icons.sports_soccer_rounded, size: 28)
                           : VehicleWidget(
                               type: widget.vehicle!,
-                              width: 50,
+                              width: vehicleWidth,
                               color: widget.color);
-                  return Stack(alignment: Alignment.bottomLeft, children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 3,
-                      child: Container(
-                          height: 2,
-                          decoration: BoxDecoration(
-                              color: widget.color.withValues(alpha: .25),
-                              borderRadius: BorderRadius.circular(2))),
-                    ),
-                    Positioned(
-                      left: x,
-                      bottom: 3 + y,
-                      child: Opacity(
-                        opacity: opacity.clamp(0.0, 1.0),
-                        child:
-                            Transform.rotate(angle: rotation, child: vehicle),
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(alignment: Alignment.bottomLeft, children: [
+                      Positioned.fill(child: _MiniScene(kind: _miniKind)),
+                      Positioned(
+                        left: x,
+                        bottom: 3 + y,
+                        child: Opacity(
+                          opacity: opacity.clamp(0.0, 1.0),
+                          child:
+                              Transform.rotate(angle: rotation, child: vehicle),
+                        ),
                       ),
-                    ),
-                  ]);
+                    ]),
+                  );
                 },
               );
             }),
@@ -4262,11 +4996,7 @@ class _SessionSevenBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xff0755ce), Color(0xff168df0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xff0755ce),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -4434,4 +5164,71 @@ class _SpeedChip extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Soft sky backdrop drawn behind every lesson page: a light gradient,
+/// blurred clouds, a sun glow and a faint skyline.
+class _LessonSkyPainter extends CustomPainter {
+  const _LessonSkyPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xffdcf2ff), kAppBackground, Color(0xff9ed4f7)],
+          stops: [0, .46, 1],
+        ).createShader(rect),
+    );
+
+    final glowCenter = Offset(size.width * .86, size.height * .05);
+    final glowRadius = size.width * .34;
+    canvas.drawCircle(
+      glowCenter,
+      glowRadius,
+      Paint()
+        ..shader = RadialGradient(colors: [
+          Colors.white.withValues(alpha: .50),
+          Colors.white.withValues(alpha: 0),
+        ]).createShader(
+            Rect.fromCircle(center: glowCenter, radius: glowRadius)),
+    );
+
+    _cloud(
+        canvas, Offset(size.width * .16, size.height * .09), size.width * .15);
+    _cloud(
+        canvas, Offset(size.width * .74, size.height * .20), size.width * .11);
+    _cloud(
+        canvas, Offset(size.width * .34, size.height * .40), size.width * .09);
+
+    final skyline = Paint()
+      ..color = const Color(0xff6fb8e6).withValues(alpha: .14);
+    final base = size.height * .97;
+    final block = size.width / 11;
+    for (var i = 0; i < 12; i++) {
+      final h = size.height * (.025 + ((i * 37) % 6) * .009);
+      canvas.drawRect(
+          Rect.fromLTWH(i * block - 4, base - h, block * .92, h + 30), skyline);
+    }
+  }
+
+  void _cloud(Canvas canvas, Offset center, double radius) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: .34)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+    canvas.drawCircle(center, radius, paint);
+    canvas.drawCircle(
+        center.translate(radius * .85, radius * .18), radius * .7, paint);
+    canvas.drawCircle(
+        center.translate(-radius * .85, radius * .2), radius * .62, paint);
+    canvas.drawCircle(
+        center.translate(radius * .1, -radius * .42), radius * .55, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LessonSkyPainter oldDelegate) => false;
 }

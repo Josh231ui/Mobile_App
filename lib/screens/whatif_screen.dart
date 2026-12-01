@@ -4,7 +4,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/session_page_navigation.dart';
-import 'individual_challenge_screen.dart';
+import 'practice_screen.dart';
 
 class WhatIfScreen extends StatefulWidget {
   final int? sessionId;
@@ -29,6 +29,7 @@ class _WhatIfScreenState extends State<WhatIfScreen>
   String _speedStatus = 'steady';
   bool _directionChanged = false;
   bool _isStopped = false;
+  final Set<int> _openQuestions = {};
   bool _brakeApplied = false;
   double _stoppedRoadOffset = 0;
   late final AnimationController _c;
@@ -132,15 +133,13 @@ class _WhatIfScreenState extends State<WhatIfScreen>
   Widget _sessionSevenExplore(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(l10n(context, 'Session 7 · Explore', 'Sesyon 7 · Explore')),
       ),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         SessionContinueBar(
-          label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
-          onTap: () => go(
-            context,
-            IndividualChallengeScreen(sessionId: 7, stageTitle: 'Quiz'),
-          ),
+          label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
+          onTap: () => go(context, PracticeScreen(sessionId: widget.sessionId)),
         ),
         const SessionPageNavigationBar(
           sessionId: 7,
@@ -153,8 +152,7 @@ class _WhatIfScreenState extends State<WhatIfScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                  colors: [Color(0xFF0871E8), Color(0xFF11B5E8)]),
+              color: const Color(0xFF0871E8),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Row(children: [
@@ -476,6 +474,24 @@ class _WhatIfScreenState extends State<WhatIfScreen>
           'Bakit nagbabago ang velocity kapag lumiliko?'),
     ];
     const colors = [Color(0xFFE9448B), C.blue, C.green, C.orange];
+    final answers = [
+      l10n(
+          context,
+          'The speed increases, so the velocity changes — the vehicle accelerates (speeds up).',
+          'Tumataas ang bilis, kaya nagbabago ang velocity — bumibilis ang sasakyan.'),
+      l10n(
+          context,
+          'The speed decreases, so the velocity changes — the vehicle slows down.',
+          'Bumababa ang bilis, kaya nagbabago ang velocity — bumabagal ang sasakyan.'),
+      l10n(
+          context,
+          'Its direction changes, so the velocity changes even if the speed stays the same.',
+          'Nagbabago ang direksyon nito, kaya nagbabago ang velocity kahit pareho ang bilis.'),
+      l10n(
+          context,
+          'Velocity includes direction, so any change in direction — like turning — is a change in velocity, which is acceleration.',
+          'Kasama sa velocity ang direksyon, kaya ang pagbabago ng direksyon — tulad ng pagliko — ay pagbabago ng velocity, na akselerasyon.'),
+    ];
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -494,34 +510,65 @@ class _WhatIfScreenState extends State<WhatIfScreen>
                   fontWeight: FontWeight.w900)),
         ]),
         const SizedBox(height: 4),
+        Text(
+            l10n(context, 'Tap a question to see the answer.',
+                'Pindutin ang tanong upang makita ang sagot.'),
+            style: const TextStyle(
+                fontSize: 9,
+                fontStyle: FontStyle.italic,
+                color: Color(0xFFB31B69))),
         for (var i = 0; i < questions.length; i++)
           Container(
             margin: const EdgeInsets.only(top: 3),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(color: const Color(0xFFF1C8DC)),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Row(children: [
-              CircleAvatar(
-                radius: 10,
-                backgroundColor: colors[i],
-                child: Text('${i + 1}',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => setState(() {
+                if (!_openQuestions.remove(i)) _openQuestions.add(i);
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        CircleAvatar(
+                          radius: 10,
+                          backgroundColor: colors[i],
+                          child: Text('${i + 1}',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900)),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(questions[i],
+                              style: const TextStyle(
+                                  color: C.navy,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                        Icon(
+                            _openQuestions.contains(i)
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 16,
+                            color: const Color(0xFFB31B69)),
+                      ]),
+                      if (_openQuestions.contains(i)) ...[
+                        const SizedBox(height: 3),
+                        Text(answers[i],
+                            style: const TextStyle(
+                                color: C.navy, fontSize: 9.5, height: 1.35)),
+                      ],
+                    ]),
               ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(questions[i],
-                    style: const TextStyle(
-                        color: C.navy,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ]),
+            ),
           ),
       ]),
     );
@@ -694,6 +741,7 @@ class _WhatIfScreenState extends State<WhatIfScreen>
     if (widget.sessionId == 7) return _sessionSevenExplore(context);
     return Scaffold(
       appBar: AppBar(
+          actions: const [SessionHomeButton()],
           title: Text(l10n(
               context,
               widget.sessionId == null
@@ -706,11 +754,9 @@ class _WhatIfScreenState extends State<WhatIfScreen>
           ? null
           : Column(mainAxisSize: MainAxisSize.min, children: [
               SessionContinueBar(
-                label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
-                onTap: () => go(
-                    context,
-                    IndividualChallengeScreen(
-                        sessionId: widget.sessionId, stageTitle: 'Quiz')),
+                label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
+                onTap: () =>
+                    go(context, PracticeScreen(sessionId: widget.sessionId)),
               ),
               SessionPageNavigationBar(
                 sessionId: widget.sessionId!,

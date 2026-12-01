@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/session_page_navigation.dart';
 import 'individual_challenge_screen.dart';
+import 'practice_screen.dart';
 
 class LabScreen extends StatefulWidget {
   final int? sessionId;
@@ -139,23 +140,26 @@ class _LabScreenState extends State<LabScreen>
 
     return Scaffold(
       appBar: AppBar(
-          title: Text(l10n(
-              context,
-              widget.sessionId == null
-                  ? 'Acceleration Lab'
-                  : 'Session ${widget.sessionId} Acceleration Lab',
-              widget.sessionId == null
-                  ? 'Laboratoryo ng Akselerasyon'
-                  : 'Sesyon ${widget.sessionId}: Laboratoryo ng Akselerasyon'))),
+          actions: const [SessionHomeButton()],
+          title: Text(widget.sessionId == 1
+              ? l10n(context, 'Explore', 'Mag-explore')
+              : l10n(
+                  context,
+                  widget.sessionId == null
+                      ? 'Acceleration Lab'
+                      : 'Session ${widget.sessionId} Acceleration Lab',
+                  widget.sessionId == null
+                      ? 'Laboratoryo ng Akselerasyon'
+                      : 'Sesyon ${widget.sessionId}: Laboratoryo ng Akselerasyon'))),
       bottomNavigationBar: widget.sessionId == null
           ? null
           : _sessionBottomBar(
-              label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+              label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
               enabled: _hasStarted,
-              onTap: () => go(
-                  context,
-                  IndividualChallengeScreen(
-                      sessionId: widget.sessionId, stageTitle: 'Quiz')),
+              onTap: widget.sessionId == 8
+                  ? () => go(context, const SessionEightPracticeScreen())
+                  : () =>
+                      go(context, PracticeScreen(sessionId: widget.sessionId)),
             ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -262,7 +266,6 @@ class _LabScreenState extends State<LabScreen>
                   const SizedBox(height: 10),
                   AppCard(
                     padding: const EdgeInsets.all(12),
-                    color: C.sky.withValues(alpha: .12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -443,16 +446,14 @@ class _LabScreenState extends State<LabScreen>
     final tagalog = AppScope.of(context).tagalog;
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(
             l10n(context, 'Session 4 · Explore', 'Sesyon 4 · Mag-explore')),
       ),
       bottomNavigationBar: _sessionBottomBar(
-        label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+        label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
         enabled: _hasStarted,
-        onTap: () => go(
-            context,
-            IndividualChallengeScreen(
-                sessionId: widget.sessionId, stageTitle: 'Quiz')),
+        onTap: () => go(context, PracticeScreen(sessionId: widget.sessionId)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(12),
@@ -659,6 +660,7 @@ class _LabScreenState extends State<LabScreen>
         _hasStarted && _c.status == AnimationStatus.completed;
     return Scaffold(
       appBar: AppBar(
+          actions: const [SessionHomeButton()],
           title: Text(
               l10n(context, 'Session 8 · Explore', 'Sesyon 8 · Mag-explore'))),
       bottomNavigationBar: _sessionBottomBar(
@@ -795,23 +797,23 @@ class _LabScreenState extends State<LabScreen>
                 Text(
                     l10n(context, 'EXAMPLE CALCULATION',
                         'HALIMBAWANG PAGKUWENTA'),
-                    style: const TextStyle(
-                        color: C.navy,
+                    style: TextStyle(
+                        color: isDark(context) ? C.yellow : C.navy,
                         fontSize: 12,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 5),
                 Text('a = (vf − vi) ÷ t',
-                    style: const TextStyle(
-                        color: C.navy,
+                    style: TextStyle(
+                        color: isDark(context) ? C.yellow : C.navy,
                         fontSize: 16,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
                 const Text('Δv = 20 − 15 = 5 m/s',
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 const Text('a = 5 ÷ 10 = 0.5 m/s²',
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -955,8 +957,7 @@ class _LabScreenState extends State<LabScreen>
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w900)),
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
       );
 
   Widget _stat(BuildContext context, String label, String value) {
@@ -1057,6 +1058,9 @@ class _SessionEightPracticeScreenState
   late final _answers =
       List.generate(_problems.length, (_) => TextEditingController());
   final List<bool?> _correct = List<bool?>.filled(_problems.length, null);
+  int _current = 0;
+
+  void _next() => setState(() => _current++);
 
   @override
   void dispose() {
@@ -1082,63 +1086,115 @@ class _SessionEightPracticeScreenState
     final allCorrect = _correct.every((answer) => answer == true);
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(
             l10n(context, 'Session 8 · Practice', 'Sesyon 8 · Pagsasanay')),
       ),
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-        SessionContinueBar(
-          label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
-          enabled: allCorrect,
-          onTap: () => go(
-            context,
-            IndividualChallengeScreen(sessionId: 8, stageTitle: 'Quiz'),
-          ),
+      bottomNavigationBar: const SessionPageNavigationBar(
+        sessionId: 8,
+        currentPage: SessionPage.practice,
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF063F9B),
         ),
-        const SessionPageNavigationBar(
-          sessionId: 8,
-          currentPage: SessionPage.practice,
-        ),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                  colors: [Color(0xff0755ce), Color(0xff168df0)]),
-              borderRadius: BorderRadius.circular(15),
+        child: Column(children: [
+          const SizedBox(height: 10),
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < _problems.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      width: i == _current ? 26 : 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: i == _current
+                            ? Colors.white
+                            : _correct[i] == true
+                                ? Colors.white.withValues(alpha: .6)
+                                : Colors.white.withValues(alpha: .3),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            child: Row(children: [
-              const Icon(Icons.assignment_rounded, color: C.yellow, size: 23),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  l10n(context, 'PRACTICE: ACCELERATION MASTERY',
-                      'PAGSASANAY: PAGIGING DALUBHASA SA AKSELERASYON'),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900),
-                ),
-              ),
-            ]),
           ),
-          const SizedBox(height: 5),
-          Text(
-            l10n(
-                context,
-                'Solve each problem. Show your steps and enter the final answer with its unit.',
-                'Sagutan ang bawat problema. Ipakita ang mga hakbang at ilagay ang huling sagot kasama ang yunit.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: subText(context), fontSize: 11),
+          const SizedBox(height: 10),
+          Expanded(
+            child: allCorrect
+                ? ListView(padding: const EdgeInsets.all(10), children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(children: [
+                        Text(
+                            l10n(
+                                context,
+                                'Practice complete: ${_problems.length} / ${_problems.length}',
+                                'Tapos na: ${_problems.length} / ${_problems.length}'),
+                            style: const TextStyle(
+                                color: C.navy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        BigButton(
+                          l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+                          color: C.orange,
+                          onTap: () => go(
+                            context,
+                            IndividualChallengeScreen(
+                                sessionId: 8, stageTitle: 'Quiz'),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ])
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    child: Column(children: [
+                      Expanded(
+                          child: _buildProblem(
+                              context, _current, _problems[_current])),
+                      if (_correct[_current] == true &&
+                          _current < _problems.length - 1) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: ElevatedButton.icon(
+                            onPressed: _next,
+                            icon: const Icon(Icons.arrow_forward_rounded,
+                                color: Colors.white),
+                            label: Text(
+                              l10n(context, 'NEXT: ${_current + 2}',
+                                  'SUSUNOD: ${_current + 2}'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: C.green,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ),
           ),
-          const SizedBox(height: 7),
-          for (var i = 0; i < _problems.length; i++) ...[
-            _buildProblem(context, i, _problems[i]),
-            if (i < _problems.length - 1) const SizedBox(height: 7),
-          ],
-        ],
+        ]),
       ),
     );
   }
@@ -1147,133 +1203,200 @@ class _SessionEightPracticeScreenState
       BuildContext context, int index, _MasteryProblem problem) {
     final feedback = _correct[index];
     final dark = isDark(context);
-    return AppCard(
-      padding: const EdgeInsets.all(9),
-      color: problem.color.withValues(alpha: .07),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          CircleAvatar(
-            radius: 12,
-            backgroundColor: problem.color,
-            child: Text('${index + 1}',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(problem.title,
-                style: TextStyle(
-                    color: problem.color,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900)),
-          ),
-          VehicleWidget(
-            type: problem.vehicle,
-            width: problem.vehicle == VehicleType.motorcycle ? 68 : 54,
-            color: problem.color,
-          ),
-        ]),
-        const SizedBox(height: 4),
-        Text(problem.prompt,
-            style: const TextStyle(fontSize: 12, height: 1.25)),
-        const SizedBox(height: 7),
-        TextField(
-          controller: _solutions[index],
-          cursorColor: C.blue,
-          style: TextStyle(color: dark ? C.navy : null),
-          minLines: 1,
-          maxLines: 2,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            isDense: true,
-            labelText: l10n(context, 'Solution', 'Solusyon'),
-            hintText: 'a = (vf − vi) ÷ t',
-            labelStyle: TextStyle(color: dark ? C.navy : null),
-            floatingLabelStyle: TextStyle(color: dark ? C.navy : null),
-            hintStyle: TextStyle(color: dark ? const Color(0xff64748b) : null),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide:
-                    BorderSide(color: problem.color.withValues(alpha: .4))),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _answers[index],
-              cursorColor: C.blue,
-              style: TextStyle(color: dark ? C.navy : null),
-              keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true, signed: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.-]')),
-              ],
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l10n(context, 'Final answer', 'Huling sagot'),
-                suffixText: 'm/s²',
-                labelStyle: TextStyle(color: dark ? C.navy : null),
-                floatingLabelStyle: TextStyle(color: dark ? C.navy : null),
-                suffixStyle: TextStyle(color: dark ? C.navy : null),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(9),
-                    borderSide:
-                        BorderSide(color: problem.color.withValues(alpha: .4))),
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? Colors.black : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: problem.color,
+                borderRadius: BorderRadius.circular(10),
               ),
-              onChanged: (_) {
-                if (_correct[index] != null) {
-                  setState(() => _correct[index] = null);
-                }
-              },
+              child: Text('${index + 1}',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 10),
+            Text(l10n(context, 'PROBLEM', 'PROBLEMA'),
+                style: const TextStyle(
+                    color: C.blue,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .5)),
+          ]),
+          const SizedBox(height: 12),
+          Container(
+            height: 130,
+            width: double.infinity,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE6F5FF),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: VehicleWidget(
+              type: problem.vehicle,
+              width: problem.vehicle == VehicleType.motorcycle ? 132 : 104,
+              color: problem.color,
             ),
           ),
-          const SizedBox(width: 7),
-          FilledButton(
-            onPressed: () => _check(index),
-            style: FilledButton.styleFrom(
-                backgroundColor: problem.color,
-                minimumSize: const Size(0, 42),
-                padding: const EdgeInsets.symmetric(horizontal: 10)),
-            child: Text(l10n(context, 'CHECK', 'SURIIN'),
-                style:
-                    const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 12),
+          Text(problem.title,
+              style: TextStyle(
+                  color: dark ? const Color(0xFF7FDCA0) : problem.color,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(problem.prompt,
+              style: TextStyle(
+                  color: dark ? Colors.white : C.navy,
+                  fontSize: 15.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Text(l10n(context, 'SOLUTION', 'SOLUSYON'),
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .5,
+                  color: dark ? Colors.white70 : C.blue)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _solutions[index],
+            cursorColor: C.blue,
+            style: const TextStyle(
+                color: C.navy, fontSize: 14, fontWeight: FontWeight.w700),
+            minLines: 2,
+            maxLines: 3,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              hintText: 'a = (vf − vi) ÷ t',
+              hintStyle: TextStyle(
+                  color: C.navy.withValues(alpha: .45),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFB9C6DE), width: 1.4)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFB9C6DE), width: 1.4)),
+            ),
           ),
-        ]),
-        if (feedback != null) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: 12),
+          Text(l10n(context, 'FINAL ANSWER', 'HULING SAGOT'),
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .5,
+                  color: dark ? Colors.white70 : C.blue)),
+          const SizedBox(height: 6),
           Row(children: [
-            Icon(feedback ? Icons.check_circle : Icons.cancel,
-                color: feedback ? C.green : C.red, size: 17),
-            const SizedBox(width: 5),
             Expanded(
-              child: Text(
-                feedback
-                    ? l10n(context, 'Correct!', 'Tama!')
-                    : l10n(
-                        context,
-                        'Not quite. Use a = (vf − vi) ÷ t and include your steps.',
-                        'Hindi pa. Gamitin ang a = (vf − vi) ÷ t at ilagay ang mga hakbang.'),
-                style: TextStyle(
-                    color: feedback ? C.green : C.red,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800),
+              child: SizedBox(
+                height: 48,
+                child: TextField(
+                  controller: _answers[index],
+                  cursorColor: C.blue,
+                  style: const TextStyle(
+                      color: C.navy, fontSize: 17, fontWeight: FontWeight.w900),
+                  keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true, signed: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.-]')),
+                  ],
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    suffixText: 'm/s²',
+                    suffixStyle: const TextStyle(
+                        color: C.navy,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 12),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                            color: Color(0xFFB9C6DE), width: 1.4)),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                            color: Color(0xFFB9C6DE), width: 1.4)),
+                  ),
+                  onChanged: (_) {
+                    if (_correct[index] != null) {
+                      setState(() => _correct[index] = null);
+                    }
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                onPressed: () => _check(index),
+                style: FilledButton.styleFrom(
+                    backgroundColor: C.blue,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12))),
+                child: Text(l10n(context, 'CHECK', 'SURIIN'),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
-        ],
-      ]),
+          if (feedback != null) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(feedback ? Icons.check_circle : Icons.cancel,
+                  color: feedback
+                      ? (dark ? const Color(0xFF7FDCA0) : C.green)
+                      : (dark ? const Color(0xFFFF8A80) : C.red),
+                  size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  feedback
+                      ? l10n(context, 'Correct!', 'Tama!')
+                      : l10n(
+                          context,
+                          'Not quite. Use a = (vf − vi) ÷ t and include your steps.',
+                          'Hindi pa. Gamitin ang a = (vf − vi) ÷ t at ilagay ang mga hakbang.'),
+                  style: TextStyle(
+                      color: feedback
+                          ? (dark ? const Color(0xFF7FDCA0) : C.green)
+                          : (dark ? const Color(0xFFFF8A80) : C.red),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25),
+                ),
+              ),
+            ]),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -1286,18 +1409,10 @@ class _FormulaExploreBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xff0755ce), Color(0xff168df0)]),
+          color: const Color(0xff0755ce),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(children: [
-          const Icon(Icons.travel_explore_rounded,
-              color: Colors.white, size: 23),
-          const SizedBox(width: 6),
-          Text(tagalog ? 'MAG-EXPLORE:' : 'EXPLORE:',
-              style: const TextStyle(
-                  color: C.yellow, fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 5),
           Expanded(
             child: Text(
               tagalog
@@ -1323,8 +1438,7 @@ class _AccelerationGraphExploreBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xff0755ce), Color(0xff168df0)]),
+          color: const Color(0xff0755ce),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(children: [
@@ -1443,14 +1557,15 @@ class _SessionEightInputState extends State<_SessionEightInput> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textInputAction: TextInputAction.done,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+            style: const TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w900, color: C.navy),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
             decoration: InputDecoration(
               isDense: true,
               suffixText: widget.unit,
-              suffixStyle: const TextStyle(fontSize: 9),
+              suffixStyle: const TextStyle(fontSize: 9, color: C.navy),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
               filled: true,
@@ -1703,12 +1818,16 @@ class _FormulaExploreSlider extends StatelessWidget {
                 child: Text(fmt(value),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 12)),
+                        color: C.navy,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12)),
               ),
               const SizedBox(width: 3),
               Text(unit,
-                  style: const TextStyle(
-                      fontSize: 10, fontWeight: FontWeight.w700)),
+                  style: TextStyle(
+                      color: subText(context),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700)),
             ]),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
@@ -1749,33 +1868,37 @@ class _FormulaResultCard extends StatelessWidget {
       required this.detail});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-            color: color.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: .65))),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: color == C.yellow ? C.navy : color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900)),
-          const SizedBox(height: 3),
-          FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(body,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w900))),
-          const SizedBox(height: 2),
-          Text(detail,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: subText(context), fontSize: 9)),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: .65))),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color:
+                    dark ? Colors.white : (color == C.yellow ? C.navy : color),
+                fontSize: 11,
+                fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(body,
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w900))),
+        const SizedBox(height: 2),
+        Text(detail,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: subText(context), fontSize: 9)),
+      ]),
+    );
+  }
 }
 
 class _HowToPlayTile extends StatelessWidget {
@@ -1829,32 +1952,39 @@ class _SessionOneExploreIntro extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-                color: C.blue, borderRadius: BorderRadius.circular(14)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.science_rounded, color: Colors.white, size: 17),
-              const SizedBox(width: 6),
-              Text(l10n(context, 'EXPLORE', 'MAG-EXPLORE'),
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                  color: C.blue, borderRadius: BorderRadius.circular(10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.science_rounded,
+                    color: Colors.white, size: 15),
+                const SizedBox(width: 5),
+                Text(l10n(context, 'EXPLORE', 'MAG-EXPLORE'),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12)),
+              ]),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                  l10n(context, 'Acceleration Simulator',
+                      'Simulator ng Akselerasyon'),
                   style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Text(
-              l10n(context, 'Acceleration Simulator',
-                  'Simulator ng Akselerasyon'),
-              style:
-                  const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+                      fontSize: 22, fontWeight: FontWeight.bold)),
+            ),
+          ]),
           const SizedBox(height: 3),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
                 child: Text(
                     l10n(
                         context,
-                        'Adjust the values and watch how the auto rickshaw moves as its velocity changes.',
-                        'Baguhin ang mga value at panoorin ang auto-rickshaw habang nagbabago ang velocity nito.'),
+                        'Adjust the values and watch how the bao-bao moves as its velocity changes.',
+                        'Baguhin ang mga value at panoorin ang bao-bao habang nagbabago ang velocity nito.'),
                     style: TextStyle(color: subText(context), height: 1.3))),
             const SizedBox(width: 8),
             Container(
@@ -1963,46 +2093,64 @@ class _LabControlTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: width,
-        child: AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          color: color.withValues(alpha: .1),
-          child: Column(children: [
-            Text('$label (${unit})',
-                maxLines: 1,
-                style: TextStyle(
-                    color: color, fontSize: 11, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text('${fmt(value)} $unit',
-                maxLines: 1,
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: enabled && value > min
-                    ? () => onChanged((value - 1).clamp(min, max).toDouble())
-                    : null,
-                icon: const Icon(Icons.remove_circle_outline, size: 18),
-                color: color,
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: enabled && value < max
-                    ? () => onChanged((value + 1).clamp(min, max).toDouble())
-                    : null,
-                icon: const Icon(Icons.add_circle_outline, size: 18),
-                color: color,
-              ),
-            ]),
-          ]),
+  Widget build(BuildContext context) {
+    // A 10%-opacity tint disappears against the sky-blue page, so the tiles are
+    // solid cards with a colour-coded outline and darkened accent text.
+    final accent = Color.lerp(color, Colors.black, .22)!;
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: BoxDecoration(
+          color: cardColor(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: .45), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-      );
+        child: Column(children: [
+          Text('$label (${unit})',
+              maxLines: 1,
+              style: TextStyle(
+                  color: accent, fontSize: 11, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text('${fmt(value)} $unit',
+              maxLines: 1,
+              style: TextStyle(
+                  color: ink(context),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              onPressed: enabled && value > min
+                  ? () => onChanged((value - 1).clamp(min, max).toDouble())
+                  : null,
+              icon: const Icon(Icons.remove_circle_outline, size: 18),
+              color: color,
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              onPressed: enabled && value < max
+                  ? () => onChanged((value + 1).clamp(min, max).toDouble())
+                  : null,
+              icon: const Icon(Icons.add_circle_outline, size: 18),
+              color: color,
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
 }
 
 class _Speedometer extends StatelessWidget {
@@ -2063,7 +2211,7 @@ class _GuidedQuestions extends StatelessWidget {
               'Bumababa ang velocity sa positibong direksiyon; mahalaga pa rin ang direksiyon ng galaw.'
             ),
             (
-              'Paano nagbabago ang velocity ng auto-rickshaw?',
+              'Paano nagbabago ang velocity ng bao-bao?',
               'Nagbabago ito ayon sa panimulang velocity, akselerasyon, at oras: vf = vi + a × t.'
             ),
           ]
@@ -2081,7 +2229,7 @@ class _GuidedQuestions extends StatelessWidget {
               'Velocity decreases in the positive direction; motion direction still matters.'
             ),
             (
-              'How does the auto rickshaw velocity change?',
+              'How does the bao-bao velocity change?',
               'It depends on initial velocity, acceleration, and time: vf = vi + a × t.'
             ),
           ];

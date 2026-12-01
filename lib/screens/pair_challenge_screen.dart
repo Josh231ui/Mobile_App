@@ -50,6 +50,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
       AppScope.of(context).recordChallenge(
         score1 > score2 ? score1 : score2,
         total: questions.length,
+        sessionId: widget.sessionId,
       );
     } else {
       setState(() {
@@ -161,8 +162,8 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
         break;
       case _PairPhase.reveal:
         color = C.green;
-        title = l10n(context, 'Results for this question',
-            'Resulta ng tanong na ito');
+        title = l10n(
+            context, 'Results for this question', 'Resulta ng tanong na ito');
         hint = '';
         break;
       case _PairPhase.done:
@@ -194,13 +195,15 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
                     '${l10n(context, 'Player 1', 'Manlalaro 1')}: ${sel1 == questions[idx].answer ? l10n(context, 'Correct', 'Tama') : l10n(context, 'Incorrect', 'Mali')}',
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: sel1 == questions[idx].answer ? C.green : C.red))),
+                        color:
+                            sel1 == questions[idx].answer ? C.green : C.red))),
             Expanded(
                 child: Text(
                     '${l10n(context, 'Player 2', 'Manlalaro 2')}: ${sel2 == questions[idx].answer ? l10n(context, 'Correct', 'Tama') : l10n(context, 'Incorrect', 'Mali')}',
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: sel2 == questions[idx].answer ? C.green : C.red))),
+                        color:
+                            sel2 == questions[idx].answer ? C.green : C.red))),
           ]),
         ],
       ]),
@@ -247,11 +250,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [C.navy, Color(0xFF14409A)],
-              ),
+              color: C.navy,
             ),
             child: Column(children: [
               Text(l10n(context, 'Pair Result', 'Resulta ng Magkapareha'),
@@ -271,16 +270,12 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
               Row(children: [
                 Expanded(
                   child: _finalScore(
-                      l10n(context, 'Player 1', 'Manlalaro 1'),
-                      score1,
-                      C.blue),
+                      l10n(context, 'Player 1', 'Manlalaro 1'), score1, C.blue),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _finalScore(
-                      l10n(context, 'Player 2', 'Manlalaro 2'),
-                      score2,
-                      C.orange),
+                  child: _finalScore(l10n(context, 'Player 2', 'Manlalaro 2'),
+                      score2, C.orange),
                 ),
               ]),
             ]),
@@ -289,7 +284,8 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
         const SizedBox(height: 16),
         BigButton(l10n(context, 'PLAY AGAIN', 'MAGLARO MULI'),
             color: C.orange,
-            onTap: () => goReplace(context, PairChallengeScreen(sessionId: widget.sessionId))),
+            onTap: () => goReplace(
+                context, PairChallengeScreen(sessionId: widget.sessionId))),
         const SizedBox(height: 10),
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -298,8 +294,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: Text(
-              l10n(context, 'BACK TO MODES', 'BUMALIK SA MGA URI'),
+          child: Text(l10n(context, 'BACK TO MODES', 'BUMALIK SA MGA URI'),
               style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
@@ -332,8 +327,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
   Widget build(BuildContext context) {
     if (phase == _PairPhase.done) {
       return Scaffold(
-        appBar: AppBar(
-            title: Text(l10n(context, 'PAIR', 'MAGKAPAREHA'))),
+        appBar: AppBar(title: Text(l10n(context, 'PAIR', 'MAGKAPAREHA'))),
         body: _doneView(context),
       );
     }
@@ -342,8 +336,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
     final tagalog = AppScope.of(context).tagalog;
 
     return Scaffold(
-      appBar: AppBar(
-          title: Text(l10n(context, 'PAIR', 'MAGKAPAREHA'))),
+      appBar: AppBar(title: Text(l10n(context, 'PAIR', 'MAGKAPAREHA'))),
       body: Column(children: [
         _scoreBar(context),
         Padding(
@@ -398,7 +391,7 @@ class _PairChallengeScreenState extends State<PairChallengeScreen> {
               child: BigButton(
                 idx == questions.length - 1
                     ? l10n(context, 'SEE RESULTS', 'TINGNAN ANG RESULTA')
-                    : l10n(context, 'NEXT →', 'SUSUNOD →'),
+                    : l10n(context, 'NEXT', 'SUSUNOD'),
                 color: C.orange,
                 onTap: _next,
               ),

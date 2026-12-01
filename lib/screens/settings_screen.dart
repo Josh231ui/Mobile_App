@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../config/supabase_config.dart';
+import '../services/online_service.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'online_screens.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -27,37 +30,16 @@ class SettingsScreen extends StatelessWidget {
             onChanged: s.setAnimation,
           ),
           ListTile(
-            leading: const Icon(Icons.flag_circle_rounded),
-            title: Text(l10n(context, 'How to Play Acceleration Rush',
-                'Paano Laruin ang Acceleration Rush')),
-            subtitle: Text(l10n(
-                context,
-                'Rules, controls, and acceleration formula',
-                'Mga tuntunin, kontrol, at pormula ng akselerasyon')),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: Text(l10n(context, 'How to Play', 'Paano Laruin')),
-                content: SingleChildScrollView(
-                  child: Text(l10n(
-                    context,
-                    'Choose a level and tap START. Use the slider from −5 to +5 m/s² to control the rickshaw while the timer runs. Positive acceleration raises velocity, zero keeps it steady, and negative acceleration slows it down. Reach the target before time runs out to earn 10 points and unlock the next level. If time runs out, review a = (vf − vi) / t and try again.',
-                    'Pumili ng antas at pindutin ang SIMULAN. Gamitin ang slider mula −5 hanggang +5 m/s² upang kontrolin ang rickshaw habang tumatakbo ang oras. Pinapataas ng positibong akselerasyon ang bilis, pinananatili itong pareho ng sero, at pinapabagal ito ng negatibong akselerasyon. Abutin ang target bago maubos ang oras upang makakuha ng 10 puntos at mabuksan ang susunod na antas. Kung maubos ang oras, balikan ang a = (vf − vi) / t at subukan muli.',
-                  )),
-                ),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: Text(l10n(context, 'Close', 'Isara')))
-                ],
-              ),
+            leading: const Icon(Icons.translate_rounded),
+            title: Text(l10n(context, 'Tagalog', 'Tagalog')),
+            subtitle: Text(l10n(context, 'Language', 'Wika')),
+            trailing: Icon(
+              s.tagalog
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: s.tagalog ? C.green : null,
             ),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.dark_mode_rounded),
-            title: Text(l10n(context, 'Dark Mode', 'Madilim na Tema')),
-            value: s.dark,
-            onChanged: s.setDark,
+            onTap: () => s.setTagalog(!s.tagalog),
           ),
           ListTile(
             leading: const Icon(Icons.text_fields_rounded),
@@ -85,6 +67,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const Divider(),
+          const _OnlineCard(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.restart_alt_rounded, color: C.red),
@@ -137,5 +121,61 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Online: teacher dashboard access + student class status
+// ---------------------------------------------------------------------------
+
+class _OnlineCard extends StatefulWidget {
+  const _OnlineCard();
+
+  @override
+  State<_OnlineCard> createState() => _OnlineCardState();
+}
+
+class _OnlineCardState extends State<_OnlineCard> {
+  @override
+  Widget build(BuildContext context) {
+    if (!SupabaseConfig.configured) return const SizedBox.shrink();
+    final student = OnlineService.I.student;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      if (student != null && student.classCode.isNotEmpty) ...[
+        ListTile(
+          leading: const Icon(Icons.groups_rounded, color: C.teal),
+          title: Text(l10n(context, 'Joined class', 'Sinalihan na klase')),
+          subtitle: Text(
+              '${student.className.isEmpty ? student.classCode : student.className} · ${student.name}'),
+          trailing: TextButton(
+              onPressed: () async {
+                await OnlineService.I.setStudent(null);
+                if (context.mounted) go(context, const StudentJoinScreen());
+              },
+              child: Text(l10n(context, 'Leave', 'Iwanan'),
+                  style: const TextStyle(color: C.red))),
+        ),
+      ] else ...[
+        ListTile(
+          leading: const Icon(Icons.link_rounded, color: C.teal),
+          title: Text(l10n(context, 'Join a class (student)',
+              'Sumali sa klase (estudyante)')),
+          onTap: () => go(context, const StudentJoinScreen()),
+        ),
+      ],
+      ListTile(
+        leading: const Icon(Icons.co_present_rounded, color: C.orange),
+        title: Text(l10n(context, 'Teacher dashboard', 'Dashboard ng guro')),
+        onTap: () async {
+          final signedIn = await OnlineService.I.teacherSessionOk();
+          if (!context.mounted) return;
+          go(
+              context,
+              signedIn
+                  ? const TeacherDashboardScreen()
+                  : const TeacherSignInScreen());
+        },
+      ),
+    ]);
   }
 }

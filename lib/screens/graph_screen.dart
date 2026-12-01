@@ -125,78 +125,23 @@ class _GraphScreenState extends State<GraphScreen>
   // ---------------------------------------------------------------- header
   PreferredSizeWidget _appBar() {
     return AppBar(
+      actions: const [SessionHomeButton()],
       automaticallyImplyLeading: false,
       toolbarHeight: 64,
       titleSpacing: 12,
+      backgroundColor: const Color(0xFF1B3F9E),
       title: Row(children: [
         Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-          ),
-          child: const Icon(Icons.speed, color: Colors.white, size: 24),
-        ),
-        const SizedBox(width: 8),
-        const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('AccelLab',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    fontStyle: FontStyle.italic)),
-            Text('Learn. Move. Accelerate!',
-                style: TextStyle(color: Colors.white70, fontSize: 9)),
-          ],
-        ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.white, width: 2),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Text('SESSION ${widget.sessionId}',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13)),
-        ),
-      ]),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.home_rounded, size: 30),
-          onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-        ),
-      ],
-    );
-  }
-
-  Widget _banner() {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            colors: [Color(0xFF1B3F9E), Color(0xFF2E75D6)]),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF5BA3F5), width: 3),
-      ),
-      child: Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
             color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: C.yellow, width: 3),
+            border: Border.all(color: C.yellow, width: 2.5),
           ),
-          child: const Icon(Icons.search_rounded, color: C.blue, size: 30),
+          child: const Icon(Icons.search_rounded, color: C.blue, size: 24),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 9),
         const Expanded(
           child: Text.rich(
             TextSpan(children: [
@@ -204,14 +149,14 @@ class _GraphScreenState extends State<GraphScreen>
                   text: 'EXPLORE: ',
                   style: TextStyle(
                       color: C.yellow,
-                      fontSize: 24,
+                      fontSize: 16,
                       fontWeight: FontWeight.w900)),
               TextSpan(
                   text: 'Acceleration Graph Simulator',
                   style: TextStyle(
                       color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold)),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900)),
             ]),
           ),
         ),
@@ -645,7 +590,6 @@ class _GraphScreenState extends State<GraphScreen>
   Widget build(BuildContext context) {
     final dark = isDark(context);
     return Scaffold(
-      backgroundColor: dark ? null : const Color(0xFFEAF3FF),
       appBar: _appBar(),
       bottomNavigationBar: SessionPageNavigationBar(
         sessionId: widget.sessionId,
@@ -658,8 +602,6 @@ class _GraphScreenState extends State<GraphScreen>
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: [
-              _banner(),
-              const SizedBox(height: 10),
               _instruction(),
               const SizedBox(height: 10),
               _controls(),

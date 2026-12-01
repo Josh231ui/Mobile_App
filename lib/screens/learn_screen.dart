@@ -4,6 +4,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'lesson_screen.dart';
+import 'practice_screen.dart';
 
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
@@ -11,8 +12,7 @@ class LearnScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final completedCount = s.completed.length.clamp(0, lessons.length);
-    final progress = lessons.isEmpty ? 0.0 : completedCount / lessons.length;
+    final focus = s.focusLesson;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
@@ -20,11 +20,7 @@ class LearnScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xff0755ce), Color(0xff168df0), C.teal],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: const Color(0xff0755ce),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -81,33 +77,17 @@ class LearnScreen extends StatelessWidget {
                       'Pumili ng sesyon upang magsimula.'),
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 7,
-                        backgroundColor: Colors.white24,
-                        valueColor:
-                            const AlwaysStoppedAnimation<Color>(C.yellow),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Text(
-                    '$completedCount/${lessons.length}',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12),
-                  ),
-                ]),
               ],
             ),
           ),
         ),
+        if (focus != null) ...[
+          const SizedBox(height: 14),
+          Reveal(
+            index: 1,
+            child: _AdaptivePickCard(state: s, lesson: focus),
+          ),
+        ],
         const SizedBox(height: 14),
         PageHeader(
           l10n(context, 'Sessions', 'Mga Sesyon'),
@@ -149,53 +129,265 @@ class LearnScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Reveal(
                 index: lesson.id,
-                child: AppCard(
+                child: _SessionListCard(
+                  lesson: lesson,
+                  unlocked: s.isDifficultyUnlocked(d + 1),
+                  completed: s.completed.contains(lesson.id),
                   onTap: s.isDifficultyUnlocked(d + 1)
                       ? () => go(context, LessonScreen(lesson: lesson))
                       : null,
-                  color: s.isDifficultyUnlocked(d + 1)
-                      ? null
-                      : subText(context).withValues(alpha: 0.06),
-                  child: Row(children: [
-                    CircleAvatar(
-                        radius: 20,
-                        backgroundColor: lesson.color,
-                        child: Text('${lesson.id}',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold))),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(
-                              '${l10n(context, 'Session', 'Sesyon')} ${lesson.id}: ${lesson.titleFor(s.tagalog)}',
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 2),
-                          Text(lesson.shortFor(s.tagalog),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: subText(context), fontSize: 13)),
-                        ])),
-                    Icon(
-                      !s.isDifficultyUnlocked(d + 1)
-                          ? Icons.lock_rounded
-                          : (s.completed.contains(lesson.id)
-                              ? Icons.check_circle
-                              : Icons.chevron_right),
-                      color: s.completed.contains(lesson.id)
-                          ? C.green
-                          : subText(context),
-                    ),
-                  ]),
                 ),
               ),
             ),
         ],
       ],
+    );
+  }
+}
+
+/// Full-colour, poster-style card for one session in the Learn list.
+class _SessionListCard extends StatelessWidget {
+  final Lesson lesson;
+  final bool unlocked;
+  final bool completed;
+  final VoidCallback? onTap;
+
+  const _SessionListCard({
+    required this.lesson,
+    required this.unlocked,
+    required this.completed,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tagalog = AppScope.of(context).tagalog;
+    final base = unlocked ? lesson.color : const Color(0xff8695aa);
+    final deep = Color.lerp(base, C.navy, .30)!;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color.lerp(base, Colors.white, .10)!, deep],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: .30)),
+          boxShadow: [
+            BoxShadow(
+              color: deep.withValues(alpha: unlocked ? .35 : .15),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Row(children: [
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .18),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: .45)),
+            ),
+            child: Text('${lesson.id}',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    height: 1,
+                    fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                '${l10n(context, 'Session', 'Sesyon')} ${lesson.id}: ${lesson.titleFor(tagalog)}',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15.5,
+                  height: 1.16,
+                  fontWeight: FontWeight.w900,
+                  shadows: [
+                    Shadow(
+                        color: Colors.black.withValues(alpha: .22),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                lesson.shortFor(tagalog),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .92),
+                  fontSize: 12.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  shadows: [
+                    Shadow(
+                        color: Colors.black.withValues(alpha: .18),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: completed && unlocked
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: .18),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: .50)),
+            ),
+            child: Icon(
+              !unlocked
+                  ? Icons.lock_rounded
+                  : completed
+                      ? Icons.check_rounded
+                      : Icons.arrow_forward_rounded,
+              size: 16,
+              color: !unlocked
+                  ? Colors.white
+                  : completed
+                      ? C.green
+                      : Colors.white,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Personalized session pick from the on-device adaptive model.
+///
+/// The recommendation comes from [AppState.focusLesson], which replays the
+/// learner's attempt history through the engine in
+/// `services/adaptive_engine.dart`.
+class _AdaptivePickCard extends StatelessWidget {
+  final AppState state;
+  final Lesson lesson;
+  const _AdaptivePickCard({required this.state, required this.lesson});
+
+  @override
+  Widget build(BuildContext context) {
+    final tagalog = state.tagalog;
+    final hasEvidence = state.attemptsOf(lesson.id) > 0;
+    final mastery = state.masteryOf(lesson.id);
+    final color = lesson.color;
+
+    return AppCard(
+      color: color.withValues(alpha: .10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.auto_awesome_rounded,
+                color: Colors.white, size: 21),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                l10n(context, 'Recommended for you',
+                    'Inirerekomenda para sa iyo'),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+              ),
+              Text(
+                hasEvidence
+                    ? l10n(context, 'Adaptive pick from your answers',
+                        'Adaptibong pili mula sa iyong mga sagot')
+                    : l10n(
+                        context, 'A good place to start', 'Magandang simula'),
+                style: TextStyle(fontSize: 11, color: subText(context)),
+              ),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'ML',
+              style: TextStyle(
+                  color: color,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .5),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Text(
+          '${l10n(context, 'Session', 'Sesyon')} ${lesson.id}: '
+          '${lesson.titleFor(tagalog)}',
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+        ),
+        if (hasEvidence) ...[
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: AnimatedBar(value: mastery, color: color, height: 8),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${(mastery * 100).round()}%',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ]),
+        ],
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: BigButton(
+              l10n(context, 'START', 'SIMULAN'),
+              icon: Icons.play_arrow_rounded,
+              color: color,
+              onTap: () => go(context, LessonScreen(lesson: lesson)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  go(context, PracticeScreen(sessionId: lesson.id)),
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              label: Text(l10n(context, 'PRACTICE', 'PAGSASANAY')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: color,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                side: BorderSide(color: color.withValues(alpha: .55)),
+              ),
+            ),
+          ),
+        ]),
+      ]),
     );
   }
 }

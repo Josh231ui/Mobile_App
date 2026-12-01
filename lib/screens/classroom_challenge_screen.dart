@@ -70,9 +70,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
-        color: highlight
-            ? C.green.withValues(alpha: 0.18)
-            : cardColor(context),
+        color: highlight ? C.green.withValues(alpha: 0.18) : cardColor(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: highlight
@@ -130,11 +128,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [C.navy, Color(0xFF0E6B5C)],
-              ),
+              color: C.navy,
             ),
             child: Column(children: [
               Text(l10n(context, 'Classroom Session', 'Sesyon sa Silid-aralan'),
@@ -167,18 +161,17 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
         const SizedBox(height: 16),
         BigButton(l10n(context, 'PLAY AGAIN', 'MAGLARO MULI'),
             color: C.teal,
-            onTap: () =>
-                goReplace(context, ClassroomChallengeScreen(sessionId: widget.sessionId))),
+            onTap: () => goReplace(context,
+                ClassroomChallengeScreen(sessionId: widget.sessionId))),
         const SizedBox(height: 10),
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: Text(
-              l10n(context, 'BACK TO MODES', 'BUMALIK SA MGA URI'),
+          child: Text(l10n(context, 'BACK TO MODES', 'BUMALIK SA MGA URI'),
               style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
@@ -211,8 +204,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
   Widget build(BuildContext context) {
     if (done) {
       return Scaffold(
-        appBar: AppBar(
-            title: Text(l10n(context, 'CLASSROOM', 'SILID-ARALAN'))),
+        appBar: AppBar(title: Text(l10n(context, 'CLASSROOM', 'SILID-ARALAN'))),
         body: _doneView(context),
       );
     }
@@ -241,7 +233,8 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
           child: Column(children: [
             AnimatedBar(
-                value: (idx + (revealed ? 1 : 0)) / questions.length, color: C.teal),
+                value: (idx + (revealed ? 1 : 0)) / questions.length,
+                color: C.teal),
             const SizedBox(height: 6),
             Text(
                 l10n(context, 'Question ${idx + 1} of ${questions.length}',
@@ -249,9 +242,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
                 style: TextStyle(color: subText(context))),
             const SizedBox(height: 6),
             Text(
-                l10n(
-                    context,
-                    'Teams: hold up your answer cards',
+                l10n(context, 'Teams: hold up your answer cards',
                     'Mga grupo: itaas ang inyong sagot na card'),
                 style: TextStyle(
                     color: subText(context),
@@ -265,9 +256,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
             children: [
               Text(q.questionFor(tagalog),
                   style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      height: 1.35)),
+                      fontSize: 24, fontWeight: FontWeight.bold, height: 1.35)),
               const SizedBox(height: 20),
               for (int i = 0; i < q.options.length; i++)
                 _optionTile(context, q, i),
@@ -336,7 +325,7 @@ class _ClassroomChallengeScreenState extends State<ClassroomChallengeScreen> {
                 ? BigButton(
                     idx == questions.length - 1
                         ? l10n(context, 'FINISH SESSION', 'TAPUSIN ANG SESYON')
-                        : l10n(context, 'NEXT →', 'SUSUNOD →'),
+                        : l10n(context, 'NEXT', 'SUSUNOD'),
                     color: C.teal,
                     onTap: _next,
                   )

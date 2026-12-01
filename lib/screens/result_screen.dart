@@ -25,15 +25,17 @@ class ResultScreen extends StatelessWidget {
     this.firstQuestion,
   });
 
-  Lesson? get _recommended {
+  /// The weakest lesson among the ones answered wrong, using the adaptive
+  /// mastery estimate rather than just "which mistake appeared most often".
+  Lesson? _recommended(AppState s) {
     if (wrong.isEmpty) return null;
-    final counts = <int, int>{};
-    for (final id in wrong) {
-      counts[id] = (counts[id] ?? 0) + 1;
-    }
-    final best =
-        counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    return lessons.firstWhere((l) => l.id == best);
+    final ids = wrong.toSet();
+    final candidates = lessons.where((l) => ids.contains(l.id)).toList()
+      ..sort((a, b) {
+        final byMastery = s.masteryOf(a.id).compareTo(s.masteryOf(b.id));
+        return byMastery != 0 ? byMastery : a.id.compareTo(b.id);
+      });
+    return candidates.isEmpty ? null : candidates.first;
   }
 
   String _message(bool tagalog) {
@@ -70,8 +72,8 @@ class ResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = score / total;
-    final rec = _recommended;
     final s = AppScope.of(context);
+    final rec = _recommended(s);
 
     return Scaffold(
       body: SafeArea(
@@ -83,11 +85,7 @@ class ResultScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [C.navy, Color(0xFF14409A)],
-                  ),
+                  color: C.navy,
                 ),
                 child: Column(children: [
                   Text(l10n(context, 'Quiz Result', 'Resulta ng Pagsusulit'),
@@ -185,7 +183,7 @@ class ResultScreen extends StatelessWidget {
                                 style: const TextStyle(
                                     fontSize: 17, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 10),
-                            BigButton(l10n(context, 'REVIEW →', 'BALIKAN →'),
+                            BigButton(l10n(context, 'REVIEW', 'BALIKAN'),
                                 onTap: () =>
                                     go(context, LessonScreen(lesson: rec))),
                           ]),

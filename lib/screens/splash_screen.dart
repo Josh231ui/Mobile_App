@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../config/supabase_config.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'online_screens.dart';
 import 'shell.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -25,6 +27,18 @@ class _SplashScreenState extends State<SplashScreen>
     _pulse = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 1100))
       ..repeat(reverse: true);
+    _checkOnlineGate();
+  }
+
+  bool _showWelcome = false;
+
+  Future<void> _checkOnlineGate() async {
+    // Always show the role picker ("What are you?") at every app open when
+    // online is available — login first, learn after.
+    if (!mounted) return;
+    setState(() {
+      _showWelcome = SupabaseConfig.configured;
+    });
   }
 
   @override
@@ -64,11 +78,7 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0B1F4B), Color(0xFF14409A), Color(0xFF1E88E5)],
-          ),
+          color: Color(0xFF14409A),
         ),
         child: SafeArea(
           child: AnimatedBuilder(
@@ -153,7 +163,11 @@ class _SplashScreenState extends State<SplashScreen>
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(30)),
                           ),
-                          onPressed: () => goReplace(context, const Shell()),
+                          onPressed: () => goReplace(
+                              context,
+                              _showWelcome
+                                  ? const WelcomeScreen()
+                                  : const Shell()),
                           child: Text(
                               l10n(context, 'START LEARNING',
                                   'SIMULAN ANG PAG-AARAL'),

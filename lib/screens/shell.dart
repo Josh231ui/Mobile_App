@@ -16,12 +16,23 @@ class _Dest {
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
+  /// Lets other screens switch the bottom tab (0=Learn, 1=Progress, 2=Settings).
+  static final ValueNotifier<int> tabSignal = ValueNotifier<int>(0);
+
   @override
   State<Shell> createState() => _ShellState();
 }
 
 class _ShellState extends State<Shell> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Shell.tabSignal.addListener(() {
+      if (mounted) setState(() => tab = Shell.tabSignal.value);
+    });
+  }
 
   static final List<_Dest> _dests = [
     _Dest(

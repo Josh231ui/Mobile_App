@@ -5,8 +5,9 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/environment_background.dart';
+import '../widgets/scene_art.dart';
 import '../widgets/session_page_navigation.dart';
-import 'individual_challenge_screen.dart';
+import 'practice_screen.dart';
 
 /// Session 2 explores how direction and net force change velocity.
 /// Session 3 focuses on Newton's Second Law and the mass/force relationship.
@@ -125,6 +126,7 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
     final vehicle = _forces ? VehicleType.car : VehicleType.bus;
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(_forces
             ? l10n(
                 context, 'Net Force Explorer', 'Paggalugad sa Netong Puwersa')
@@ -133,12 +135,9 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
       ),
       bottomNavigationBar: _sessionBottomBar(
         context,
-        label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+        label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
         enabled: _hasRun,
-        onTap: () => go(
-            context,
-            IndividualChallengeScreen(
-                sessionId: widget.sessionId, stageTitle: 'Quiz')),
+        onTap: () => go(context, PracticeScreen(sessionId: widget.sessionId)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -305,17 +304,14 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
 
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(l10n(context, 'Session 2 · Explore', 'Sesyon 2 · Explore')),
       ),
       bottomNavigationBar: _sessionBottomBar(
         context,
-        label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+        label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
         enabled: _hasRun,
-        onTap: () => go(
-          context,
-          IndividualChallengeScreen(
-              sessionId: widget.sessionId, stageTitle: 'Quiz'),
-        ),
+        onTap: () => go(context, PracticeScreen(sessionId: widget.sessionId)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
@@ -323,9 +319,7 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xff0754cb), Color(0xff168df0)],
-              ),
+              color: const Color(0xff0754cb),
               borderRadius: BorderRadius.circular(16),
             ),
             child:
@@ -372,6 +366,10 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
                     child: LayoutBuilder(builder: (context, box) {
                       final maxLeft = math.max(0.0, box.maxWidth - 146);
                       final left = 8 + maxLeft * progress;
+                      // The start stop slides away with the background once the
+                      // bus pulls out; the destination only shows on arrival.
+                      final startFade = (1 - progress / .14).clamp(0.0, 1.0);
+                      final destFade = ((progress - .84) / .16).clamp(0.0, 1.0);
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Stack(children: [
@@ -397,6 +395,33 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
                                     color: C.navy,
                                     fontWeight: FontWeight.w900,
                                     fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 4,
+                            bottom: 54,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: startFade,
+                                child: Transform.translate(
+                                  offset: Offset(-46 * progress, 0),
+                                  child: const _BusStopShelter(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 4,
+                            bottom: 54,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: destFade,
+                                child: Transform.translate(
+                                  offset: Offset(46 * (1 - progress), 0),
+                                  child:
+                                      const _BusStopShelter(destination: true),
+                                ),
                               ),
                             ),
                           ),
@@ -611,8 +636,8 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
                       Text(
                         l10n(
                             context,
-                            'a = Fnet ÷ m = ${fmt(force)} N ÷ ${fmt(mass)} kg = ${fmt(acceleration)} m/s². After ${fmt(time)} s, the bus reaches ${fmt(finalVelocity)} m/s.',
-                            'a = Fnet ÷ m = ${fmt(force)} N ÷ ${fmt(mass)} kg = ${fmt(acceleration)} m/s². Pagkalipas ng ${fmt(time)} s, aabot ang bus sa ${fmt(finalVelocity)} m/s.'),
+                            'a = Fₙₑₜ ÷ m = ${fmt(force)} N ÷ ${fmt(mass)} kg = ${fmt(acceleration)} m/s². After ${fmt(time)} s, the bus reaches ${fmt(finalVelocity)} m/s.',
+                            'a = Fₙₑₜ ÷ m = ${fmt(force)} N ÷ ${fmt(mass)} kg = ${fmt(acceleration)} m/s². Pagkalipas ng ${fmt(time)} s, aabot ang bus sa ${fmt(finalVelocity)} m/s.'),
                         style: TextStyle(
                             color: subText(context), fontSize: 11, height: 1.3),
                       ),
@@ -654,9 +679,20 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
           required Color color,
           required String value,
           required Widget child}) =>
-      AppCard(
+      Container(
         padding: const EdgeInsets.fromLTRB(9, 8, 9, 4),
-        color: color.withValues(alpha: .09),
+        decoration: BoxDecoration(
+          color: cardColor(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: .45), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -667,14 +703,18 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: color, fontWeight: FontWeight.w900, fontSize: 10)),
+                      color: Color.lerp(color, Colors.black, .22),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 10)),
             ),
           ]),
           const SizedBox(height: 3),
           Text(value,
               textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+              style: TextStyle(
+                  color: ink(context),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13)),
           child,
         ]),
       );
@@ -774,17 +814,15 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
     final tagalog = AppScope.of(context).tagalog;
     return Scaffold(
       appBar: AppBar(
+        actions: const [SessionHomeButton()],
         title: Text(
             l10n(context, 'Session 3 · Explore', 'Sesyon 3 · Mag-explore')),
       ),
       bottomNavigationBar: _sessionBottomBar(
         context,
-        label: l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+        label: l10n(context, 'NEXT: PRACTICE', 'SUSUNOD: PAGSASANAY'),
         enabled: _hasRun,
-        onTap: () => go(
-            context,
-            IndividualChallengeScreen(
-                sessionId: widget.sessionId, stageTitle: 'Quiz')),
+        onTap: () => go(context, PracticeScreen(sessionId: widget.sessionId)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(14),
@@ -907,6 +945,86 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
             unit: 'kg', min: 100, max: 1000, divisions: 18),
       ]);
 
+  /// Acceleration text that keeps small results meaningful
+  /// (5 N ÷ 1000 kg is 0.005, not "0.0").
+  String _accelText(double v) {
+    final a = v.abs();
+    if (a == 0) return '0';
+    if (a >= .1) return fmt(v);
+    if (a >= .01) return v.toStringAsFixed(2);
+    return v.toStringAsFixed(3);
+  }
+
+  /// Worked solution as a stacked fraction, read top to bottom like the
+  /// handwritten version:
+  ///        Fₙₑₜ        60 N
+  ///   a =  ————  =  ————————  =  0.1 m/s²
+  ///         m         500 kg
+  Widget _forceEquation(BuildContext context) {
+    final nf = netForce.abs();
+    final color = ink(context);
+    final fColor = forceDirection == 'Right'
+        ? C.red
+        : forceDirection == 'Left'
+            ? C.blue
+            : C.navy;
+
+    Widget frac(String top, String bottom,
+            {Color? topColor, Color? bottomColor}) =>
+        IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(top,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: topColor ?? color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      height: 1.25)),
+              Container(height: 1.8, color: color.withValues(alpha: .9)),
+              Text(bottom,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: bottomColor ?? color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      height: 1.25)),
+            ],
+          ),
+        );
+
+    final sign =
+        TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w900);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xffeaf6ff),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: C.blue.withValues(alpha: .22), width: 1.2),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('a', style: sign),
+            Text(' = ', style: sign),
+            frac('Fₙₑₜ', 'm', topColor: fColor, bottomColor: C.green),
+            Text(' = ', style: sign),
+            frac('${fmt(nf)} N', '${fmt(mass)} kg',
+                topColor: fColor, bottomColor: C.green),
+            Text(' = ', style: sign),
+            Text('${_accelText(forceAcceleration.abs())} m/s²',
+                style: sign.copyWith(color: C.teal, fontSize: 17)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _forceSimulationPanel(BuildContext context, bool tagalog) => AppCard(
         padding: const EdgeInsets.all(10),
         child:
@@ -919,7 +1037,6 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
               rightForce: _rightForce,
               acceleration: forceAcceleration,
               direction: forceDirection,
-              tagalog: tagalog,
             ),
           ),
           const SizedBox(height: 8),
@@ -954,11 +1071,7 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
                     C.purple),
               ]),
           const SizedBox(height: 8),
-          Text(
-              'a = Fnet ÷ m = ${fmt(netForce.abs())} N ÷ ${fmt(mass)} kg = ${fmt(forceAcceleration.abs())} m/s²',
-              textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          _forceEquation(context),
           const SizedBox(height: 9),
           Row(children: [
             Expanded(
@@ -991,19 +1104,32 @@ class _ForceMotionExploreScreenState extends State<ForceMotionExploreScreen>
           double min = 0,
           double max = 200,
           int divisions = 40}) =>
-      AppCard(
+      Container(
         padding: const EdgeInsets.fromLTRB(11, 8, 11, 3),
-        color: color.withValues(alpha: .09),
+        decoration: BoxDecoration(
+          color: cardColor(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: .45), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(icon, color: color, size: 19),
             const SizedBox(width: 5),
             Expanded(
                 child: Text(label,
-                    style:
-                        TextStyle(color: color, fontWeight: FontWeight.w800))),
+                    style: TextStyle(
+                        color: Color.lerp(color, Colors.black, .22),
+                        fontWeight: FontWeight.w800))),
             Text('${fmt(value)} $unit',
-                style: const TextStyle(fontWeight: FontWeight.w900)),
+                style: TextStyle(
+                    color: ink(context), fontWeight: FontWeight.w900)),
           ]),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -1090,8 +1216,7 @@ class _ForceExploreBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xff0754cb), Color(0xff168df0)]),
+          color: const Color(0xff0754cb),
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
@@ -1102,15 +1227,6 @@ class _ForceExploreBanner extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                    color: C.yellow, borderRadius: BorderRadius.circular(10)),
-                child: Text(tagalog ? 'MAG-EXPLORE' : 'EXPLORE',
-                    style: const TextStyle(
-                        color: C.navy, fontWeight: FontWeight.w900))),
-            const SizedBox(width: 8),
             Expanded(
                 child: Text(
                     tagalog
@@ -1141,6 +1257,130 @@ class _ForceExploreBanner extends StatelessWidget {
                       fontSize: 12))),
         ]),
       );
+}
+
+/// Roadside bus-stop shelter: roof, signboard, glass sides and a bench.
+class _BusStopShelter extends StatelessWidget {
+  final bool destination;
+  const _BusStopShelter({this.destination = false});
+
+  static const _slate = Color(0xFF37474F);
+  static const _wood = Color(0xFF8D6E63);
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = destination ? C.green : C.blue;
+    final label = destination
+        ? l10n(context, 'DESTINATION', 'DESTINASYON')
+        : l10n(context, 'BUS STOP', 'HINTUAN');
+    return SizedBox(
+      width: 90,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // roof
+        Container(
+          height: 7,
+          decoration: BoxDecoration(
+            color: _slate,
+            borderRadius: BorderRadius.circular(4),
+            boxShadow: [
+              BoxShadow(
+                  color: Colors.black.withValues(alpha: .18),
+                  blurRadius: 3,
+                  offset: const Offset(0, 2)),
+            ],
+          ),
+        ),
+        // signboard hanging under the roof
+        Container(
+          width: 82,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2.5),
+          decoration: BoxDecoration(
+            color: accent,
+            border: Border.all(color: Colors.white, width: 1.2),
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(6)),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(
+                destination ? Icons.flag_rounded : Icons.directions_bus_rounded,
+                size: 10,
+                color: Colors.white),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .2)),
+            ),
+          ]),
+        ),
+        // glass shelter with corner posts and a bench
+        SizedBox(
+          width: 82,
+          height: 32,
+          child: Stack(children: [
+            Positioned(
+              left: 3,
+              right: 3,
+              top: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .68),
+                  border: Border.all(color: _slate, width: 1),
+                ),
+              ),
+            ),
+            const Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 3,
+                child: ColoredBox(color: _slate)),
+            const Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: 3,
+                child: ColoredBox(color: _slate)),
+            Positioned(
+              left: 10,
+              bottom: 7,
+              width: 42,
+              height: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: _wood, borderRadius: BorderRadius.circular(1)),
+              ),
+            ),
+            const Positioned(
+                left: 14,
+                bottom: 2,
+                width: 2,
+                height: 5,
+                child: ColoredBox(color: _slate)),
+            const Positioned(
+                left: 46,
+                bottom: 2,
+                width: 2,
+                height: 5,
+                child: ColoredBox(color: _slate)),
+          ]),
+        ),
+        // base slab
+        Container(
+          width: 82,
+          height: 3,
+          decoration: BoxDecoration(
+              color: _slate, borderRadius: BorderRadius.circular(1.5)),
+        ),
+      ]),
+    );
+  }
 }
 
 class _BachelorExpressBus extends StatelessWidget {
@@ -1402,14 +1642,12 @@ class _ForceCarScene extends StatelessWidget {
   final double rightForce;
   final double acceleration;
   final String direction;
-  final bool tagalog;
   const _ForceCarScene(
       {required this.progress,
       required this.leftForce,
       required this.rightForce,
       required this.acceleration,
-      required this.direction,
-      required this.tagalog});
+      required this.direction});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -1418,120 +1656,78 @@ class _ForceCarScene extends StatelessWidget {
             ? 0.0
             : box.maxWidth * .32 * accelerationScale;
         final signedTravel = direction == 'Left' ? -maxTravel : maxTravel;
-        final left = ((box.maxWidth - 112) / 2 + signedTravel * progress)
-            .clamp(0.0, box.maxWidth - 112)
+        const carWidth = 118.0;
+        final left = ((box.maxWidth - carWidth) / 2 + signedTravel * progress)
+            .clamp(0.0, box.maxWidth - carWidth)
             .toDouble();
         return SizedBox(
-            height: 156,
+            height: 158,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Stack(children: [
-                const Positioned.fill(
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                      Color(0xffb7e7ff),
-                      Color(0xffe6f8ff)
-                    ])))),
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 19,
-                    height: 35,
-                    child: Container(color: const Color(0xff35415a))),
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 33,
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(
-                            6,
-                            (_) => Container(
-                                width: 25,
-                                height: 3,
-                                color: Colors.white.withValues(alpha: .85))))),
-                const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 54,
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          Icon(Icons.location_city_rounded,
-                              color: Color(0xff58ad75), size: 30),
-                          Icon(Icons.park_rounded,
-                              color: Color(0xff31a867), size: 35),
-                          Icon(Icons.location_city_rounded,
-                              color: Color(0xff58ad75), size: 26),
-                        ])),
-                Positioned(
-                    left: 8,
-                    top: 8,
-                    width: box.maxWidth * .43,
-                    child: _ForceVector(
-                        force: leftForce, pointsLeft: true, color: C.blue)),
-                Positioned(
-                    right: 8,
-                    top: 8,
-                    width: box.maxWidth * .43,
-                    child: _ForceVector(
-                        force: rightForce, pointsLeft: false, color: C.red)),
-                Positioned(
-                    left: left,
-                    bottom: 23,
-                    child: const CarWidget(width: 112, color: C.red)),
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 1,
-                    child: Text(
-                        tagalog ? 'KOTSE SA KALSADA' : 'CAR ON THE ROAD',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700))),
-              ]),
+              borderRadius: BorderRadius.circular(16),
+              child: ColoredBox(
+                color: const Color(0xffe9f6fe),
+                child: Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: Row(children: [
+                      Expanded(
+                          child: ForcePill(
+                              label: '${fmt(leftForce)} N',
+                              color: C.blue,
+                              pointsLeft: true)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: ForcePill(
+                              label: '${fmt(rightForce)} N', color: C.red)),
+                    ]),
+                  ),
+                  Expanded(
+                    child: Stack(children: [
+                      Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 30,
+                          height: 54,
+                          child: CustomPaint(painter: CitySkylinePainter())),
+                      Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 46,
+                          height: 40,
+                          child: CustomPaint(painter: PineTreePainter())),
+                      Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                              height: 30, color: const Color(0xff3f4657))),
+                      Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 13,
+                          child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: List.generate(
+                                  7,
+                                  (_) => Container(
+                                      width: 22,
+                                      height: 3.5,
+                                      decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: .9),
+                                          borderRadius:
+                                              BorderRadius.circular(2)))))),
+                      Positioned(
+                          left: left,
+                          bottom: 2,
+                          child:
+                              const CarWidget(width: carWidth, color: C.red)),
+                    ]),
+                  ),
+                ]),
+              ),
             ));
       });
-}
-
-class _ForceVector extends StatelessWidget {
-  final double force;
-  final bool pointsLeft;
-  final Color color;
-  const _ForceVector(
-      {required this.force, required this.pointsLeft, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .82),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: color.withValues(alpha: .45))),
-        child: Column(children: [
-          Text('${fmt(force)} N',
-              style: TextStyle(
-                  color: color, fontWeight: FontWeight.w900, fontSize: 11)),
-          Row(children: [
-            if (pointsLeft)
-              Icon(Icons.arrow_back_rounded, color: color, size: 19),
-            Expanded(
-                child: Container(
-                    height: 5,
-                    decoration: BoxDecoration(
-                        color: color.withValues(alpha: .72),
-                        borderRadius: BorderRadius.circular(5)))),
-            if (!pointsLeft)
-              Icon(Icons.arrow_forward_rounded, color: color, size: 19),
-          ]),
-        ]),
-      );
 }
 
 class _ForceScenarioCard extends StatelessWidget {
@@ -1591,8 +1787,8 @@ class _ForceScenarioCard extends StatelessWidget {
             ]),
             const SizedBox(height: 4),
             Text(question,
-                style: const TextStyle(
-                    color: C.navy, fontSize: 10, height: 1.2)),
+                style:
+                    const TextStyle(color: C.navy, fontSize: 10, height: 1.2)),
           ]),
         ),
       );
