@@ -80,8 +80,7 @@ class ReviewScreen extends StatelessWidget {
                       ),
                       FilledButton(
                         onPressed: unlocked
-                            ? () => go(
-                                context, LessonScreen(lesson: sorted[i]))
+                            ? () => go(context, LessonScreen(lesson: sorted[i]))
                             : null,
                         child: Text(unlocked
                             ? l10n(context, 'REVIEW', 'BALIKAN')

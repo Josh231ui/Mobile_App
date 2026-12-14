@@ -269,7 +269,7 @@ class _LabScreenState extends State<LabScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Vf = Vi + a × t',
+                        const Text('Vf = Vi + a × t',
                             style: TextStyle(
                                 color: C.blue,
                                 fontSize: 20,
@@ -301,7 +301,7 @@ class _LabScreenState extends State<LabScreen>
                           Text(
                               l10n(
                                   context, 'Velocity vs Time', 'Bilis at Oras'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                   fontSize: 17, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
                           Text(
@@ -1128,12 +1128,8 @@ class _SessionEightPracticeScreenState
           Expanded(
             child: allCorrect
                 ? ListView(padding: const EdgeInsets.all(10), children: [
-                    Container(
+                    PracticeCardShell(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
                       child: Column(children: [
                         Text(
                             l10n(
@@ -1150,7 +1146,7 @@ class _SessionEightPracticeScreenState
                           color: C.orange,
                           onTap: () => go(
                             context,
-                            IndividualChallengeScreen(
+                            const IndividualChallengeScreen(
                                 sessionId: 8, stageTitle: 'Quiz'),
                           ),
                         ),
@@ -1203,15 +1199,9 @@ class _SessionEightPracticeScreenState
       BuildContext context, int index, _MasteryProblem problem) {
     final feedback = _correct[index];
     final dark = isDark(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
+    return PracticeCardShell(
+      scrollable: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
@@ -1622,7 +1612,11 @@ class _SessionEightMotionTrack extends StatelessWidget {
                 bottom: 7,
                 child: Transform.translate(
                   offset: Offset(0, -2 * math.sin(progress * math.pi * 8)),
-                  child: const CarWidget(width: carWidth, color: C.red),
+                  child: _ExploreCar(
+                    width: carWidth,
+                    color: tint,
+                    spin: progress * 14,
+                  ),
                 ),
               ),
               Positioned(
@@ -1668,44 +1662,413 @@ class _ExploreTrackPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sky = Rect.fromLTWH(0, 0, size.width, size.height);
+    final w = size.width;
+    final h = size.height;
+    final roadTop = h * .62;
+
+    final sky = Rect.fromLTWH(0, 0, w, roadTop);
     canvas.drawRect(
-        sky,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xff8bd1f5), Color(0xffe7f6ff)],
-          ).createShader(sky));
-    final roadTop = size.height * .62;
+      sky,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xff4a9bd8), Color(0xffc6edff)],
+        ).createShader(sky),
+    );
+
+    final sun = Offset(w * .80, h * .27);
+    final glow = Rect.fromCircle(center: sun, radius: h * .26);
+    canvas.drawCircle(
+      sun,
+      h * .26,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xfffff2b0).withValues(alpha: .72),
+            const Color(0x00fff2b0),
+          ],
+        ).createShader(glow),
+    );
+    canvas.drawCircle(
+      sun,
+      h * .075,
+      Paint()..color = const Color(0xffffdf73),
+    );
+
+    void cloud(double x, double y, double scale) {
+      final paint = Paint()..color = Colors.white.withValues(alpha: .82);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, y),
+          width: 34 * scale,
+          height: 12 * scale,
+        ),
+        paint,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x + 9 * scale, y - 5 * scale),
+          width: 20 * scale,
+          height: 10 * scale,
+        ),
+        paint,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x - 9 * scale, y - 3 * scale),
+          width: 16 * scale,
+          height: 9 * scale,
+        ),
+        paint,
+      );
+    }
+
+    cloud(w * .17, h * .20, .9);
+    cloud(w * .46, h * .29, .62);
+    cloud(w * .69, h * .13, .52);
+
+    final farMountains = Path()
+      ..moveTo(0, h * .58)
+      ..lineTo(w * .14, h * .43)
+      ..lineTo(w * .28, h * .55)
+      ..lineTo(w * .45, h * .38)
+      ..lineTo(w * .62, h * .54)
+      ..lineTo(w * .80, h * .42)
+      ..lineTo(w, h * .56)
+      ..lineTo(w, h * .64)
+      ..lineTo(0, h * .64)
+      ..close();
+    canvas.drawPath(
+      farMountains,
+      Paint()..color = const Color(0xff8fb9d8).withValues(alpha: .65),
+    );
+
+    final nearHills = Path()
+      ..moveTo(0, h * .60)
+      ..lineTo(w * .20, h * .50)
+      ..lineTo(w * .38, h * .59)
+      ..lineTo(w * .58, h * .48)
+      ..lineTo(w * .78, h * .59)
+      ..lineTo(w, h * .52)
+      ..lineTo(w, h * .64)
+      ..lineTo(0, h * .64)
+      ..close();
+    canvas.drawPath(
+      nearHills,
+      Paint()..color = const Color(0xff6fb39a).withValues(alpha: .7),
+    );
+
+    final grass = Rect.fromLTWH(0, h * .58, w, h * .42);
     canvas.drawRect(
-        Rect.fromLTWH(0, roadTop, size.width, size.height - roadTop),
-        Paint()..color = const Color(0xff3a4655));
-    canvas.drawLine(
-        Offset(0, roadTop),
-        Offset(size.width, roadTop),
-        Paint()
-          ..color = const Color(0xfff7f3d8)
-          ..strokeWidth = 2);
+      grass,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xff8fd68b), Color(0xff5eaf6c)],
+        ).createShader(grass),
+    );
+
+    void tree(double x, double baseY, double scale) {
+      final trunk = Paint()..color = const Color(0xff7a5230);
+      final leaves = Paint()..color = const Color(0xff3f8f5b);
+      final leavesLight = Paint()..color = const Color(0xff5fb873);
+      canvas.drawRect(
+        Rect.fromLTWH(
+          x - 1.5 * scale,
+          baseY - 14 * scale,
+          3 * scale,
+          14 * scale,
+        ),
+        trunk,
+      );
+      canvas.drawCircle(
+        Offset(x, baseY - 20 * scale),
+        9 * scale,
+        leaves,
+      );
+      canvas.drawCircle(
+        Offset(x - 6 * scale, baseY - 16 * scale),
+        6 * scale,
+        leavesLight,
+      );
+      canvas.drawCircle(
+        Offset(x + 6 * scale, baseY - 16 * scale),
+        6 * scale,
+        leavesLight,
+      );
+    }
+
+    tree(w * .10, roadTop, .72);
+    tree(w * .34, roadTop, .52);
+    tree(w * .92, roadTop, .66);
+
+    final bush = Paint()..color = const Color(0xff4fa56a);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * .22, h * .615),
+        width: 24,
+        height: 9,
+      ),
+      bush,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * .76, h * .615),
+        width: 20,
+        height: 8,
+      ),
+      bush,
+    );
+
+    final road = Rect.fromLTWH(0, roadTop, w, h - roadTop);
+    canvas.drawRect(
+      road,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xff4a5563), Color(0xff2f3946)],
+        ).createShader(road),
+    );
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, roadTop, w, 2.5),
+      Paint()..color = const Color(0xffe9e3c8),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, roadTop + 3, w, 1.5),
+      Paint()..color = const Color(0xffb7b29a).withValues(alpha: .8),
+    );
+
     final dash = Paint()
-      ..color = Colors.white.withValues(alpha: .85)
+      ..color = Colors.white.withValues(alpha: .78)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    final centerY = roadTop + (size.height - roadTop) * .7;
-    for (var x = 5.0; x < size.width; x += 30) {
-      canvas.drawLine(Offset(x, centerY), Offset(x + 12, centerY), dash);
+    final laneY = roadTop + (h - roadTop) * .62;
+    for (var x = 4.0; x < w; x += 26) {
+      canvas.drawLine(Offset(x, laneY), Offset(x + 12, laneY), dash);
     }
-    final greenery = Paint()..color = const Color(0xff75c78a);
-    canvas.drawOval(
-        Rect.fromLTWH(-size.width * .12, roadTop - 20, size.width * .55, 40),
-        greenery);
-    canvas.drawOval(
-        Rect.fromLTWH(size.width * .56, roadTop - 20, size.width * .6, 40),
-        greenery);
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, h * .9, w, h * .1),
+      Paint()..color = Colors.black.withValues(alpha: .08),
+    );
   }
 
   @override
   bool shouldRepaint(covariant _ExploreTrackPainter oldDelegate) => false;
+}
+
+class _ExploreCar extends StatelessWidget {
+  final double width;
+  final Color color;
+  final double spin;
+  const _ExploreCar({
+    required this.width,
+    required this.color,
+    this.spin = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size(width, width * .46),
+        painter: _ExploreCarPainter(color: color, spin: spin),
+      );
+}
+
+class _ExploreCarPainter extends CustomPainter {
+  final Color color;
+  final double spin;
+  const _ExploreCarPainter({required this.color, required this.spin});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * .5, h * .94),
+        width: w * .86,
+        height: h * .12,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: .18),
+    );
+
+    void wheel(double cx, double cy, double r) {
+      canvas.drawCircle(
+        Offset(cx, cy),
+        r,
+        Paint()..color = const Color(0xff1b2430),
+      );
+      canvas.drawCircle(
+        Offset(cx, cy),
+        r * .62,
+        Paint()..color = const Color(0xffd9e4ee),
+      );
+      canvas.drawCircle(
+        Offset(cx, cy),
+        r * .26,
+        Paint()..color = color,
+      );
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.rotate(spin);
+      final spoke = Paint()
+        ..color = const Color(0xff8fa6b8)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 4; i++) {
+        final angle = i * math.pi / 2;
+        canvas.drawLine(
+          Offset(math.cos(angle) * r * .28, math.sin(angle) * r * .28),
+          Offset(math.cos(angle) * r * .58, math.sin(angle) * r * .58),
+          spoke,
+        );
+      }
+      canvas.restore();
+      canvas.drawCircle(
+        Offset(cx, cy),
+        r * .12,
+        Paint()..color = const Color(0xff1b2430),
+      );
+    }
+
+    wheel(w * .25, h * .79, h * .18);
+    wheel(w * .75, h * .79, h * .18);
+
+    final bodyRect = Rect.fromLTWH(0, h * .14, w, h * .64);
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.lerp(color, Colors.white, .22)!,
+          color,
+          Color.lerp(color, Colors.black, .18)!,
+        ],
+        stops: const [0, .55, 1],
+      ).createShader(bodyRect);
+    final shadePaint = Paint()..color = Color.lerp(color, Colors.black, .26)!;
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = Color.lerp(color, Colors.black, .45)!;
+
+    final lowerBody = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * .05, h * .38, w * .90, h * .36),
+      Radius.circular(h * .16),
+    );
+    canvas.drawRRect(lowerBody, bodyPaint);
+
+    final cabin = Path()
+      ..moveTo(w * .22, h * .42)
+      ..quadraticBezierTo(w * .28, h * .18, w * .38, h * .16)
+      ..lineTo(w * .64, h * .16)
+      ..quadraticBezierTo(w * .74, h * .18, w * .80, h * .42)
+      ..close();
+    canvas.drawPath(cabin, bodyPaint);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .05, h * .62, w * .90, h * .12),
+        Radius.circular(h * .06),
+      ),
+      shadePaint,
+    );
+    canvas.drawRRect(lowerBody, outline);
+    canvas.drawPath(cabin, outline);
+
+    final glass = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xffe3f4ff), Color(0xff9cc9e8)],
+      ).createShader(bodyRect);
+    final windowOne = Path()
+      ..moveTo(w * .29, h * .40)
+      ..lineTo(w * .36, h * .21)
+      ..lineTo(w * .48, h * .21)
+      ..lineTo(w * .48, h * .40)
+      ..close();
+    final windowTwo = Path()
+      ..moveTo(w * .52, h * .40)
+      ..lineTo(w * .52, h * .21)
+      ..lineTo(w * .63, h * .21)
+      ..lineTo(w * .71, h * .40)
+      ..close();
+    canvas.drawPath(windowOne, glass);
+    canvas.drawPath(windowTwo, glass);
+    canvas.drawLine(
+      Offset(w * .38, h * .23),
+      Offset(w * .45, h * .38),
+      Paint()
+        ..color = Colors.white.withValues(alpha: .45)
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    canvas.drawLine(
+      Offset(w * .52, h * .42),
+      Offset(w * .52, h * .70),
+      Paint()
+        ..color = Colors.black.withValues(alpha: .15)
+        ..strokeWidth = 1,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .56, h * .53, w * .08, h * .035),
+        const Radius.circular(2),
+      ),
+      Paint()..color = Color.lerp(color, Colors.black, .3)!,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .12, h * .58, w * .72, h * .035),
+        const Radius.circular(2),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: .25),
+    );
+
+    canvas.drawCircle(
+      Offset(w * .94, h * .53),
+      h * .09,
+      Paint()..color = const Color(0xffffe27a).withValues(alpha: .24),
+    );
+    canvas.drawCircle(
+      Offset(w * .94, h * .53),
+      h * .045,
+      Paint()..color = const Color(0xffffe27a),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .04, h * .50, w * .035, h * .08),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xffe65353),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .90, h * .64, w * .08, h * .06),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xffb9c6d2),
+    );
+    canvas.drawLine(
+      Offset(w * .36, h * .18),
+      Offset(w * .64, h * .18),
+      Paint()
+        ..color = Colors.white.withValues(alpha: .35)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ExploreCarPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.spin != spin;
 }
 
 class _FormulaCarTrack extends StatelessWidget {
@@ -2114,7 +2477,7 @@ class _LabControlTile extends StatelessWidget {
           ],
         ),
         child: Column(children: [
-          Text('$label (${unit})',
+          Text('$label ($unit)',
               maxLines: 1,
               style: TextStyle(
                   color: accent, fontSize: 11, fontWeight: FontWeight.bold)),

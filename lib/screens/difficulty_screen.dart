@@ -50,7 +50,8 @@ class _DifficultyGroup extends StatelessWidget {
     final level = levels[levelIndex];
     final sessions =
         lessons.where((lesson) => lesson.difficulty == levelIndex + 1).toList();
-    final done = sessions.where((lesson) => completed.contains(lesson.id)).length;
+    final done =
+        sessions.where((lesson) => completed.contains(lesson.id)).length;
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -99,7 +100,8 @@ class _DifficultyGroup extends StatelessWidget {
                     ? Icons.check_circle
                     : Icons.menu_book_rounded,
                 color: completed.contains(topic.id) ? C.green : level.color),
-            title: Text('Session ${topic.id}: ${topic.titleFor(AppScope.of(context).tagalog)}',
+            title: Text(
+                'Session ${topic.id}: ${topic.titleFor(AppScope.of(context).tagalog)}',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(topic.shortFor(AppScope.of(context).tagalog),
                 maxLines: 2, overflow: TextOverflow.ellipsis),

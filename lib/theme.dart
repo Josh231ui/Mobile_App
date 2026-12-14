@@ -10,6 +10,11 @@ class C {
   static const yellow = Color(0xFFF5B83D);
   static const purple = Color(0xFF8E6FD8);
   static const red = Color(0xFFE5483F);
+
+  // Quiz answer tiles: amber box, white letter badge, navy label.
+  static const amber = Color(0xFFFFC94B);
+  static const answerGreen = Color(0xFF7BC67E);
+  static const answerRed = Color(0xFFEF6A6E);
 }
 
 bool isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
@@ -20,18 +25,33 @@ Color cardColor(BuildContext c) =>
 Color subText(BuildContext c) =>
     Theme.of(c).colorScheme.onSurface.withValues(alpha: 0.6);
 
-ThemeData buildTheme(bool dark) {
+/// Dark-aware ink for labels/text that were hard-coded navy: white in dark
+/// mode, navy in light mode.
+Color ink(BuildContext c) => isDark(c) ? Colors.white : C.navy;
+
+/// App-wide light sky-blue backdrop used by every screen.
+const kAppBackground = Color(0xFFAEDDFF);
+
+ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: C.blue,
-      brightness: dark ? Brightness.dark : Brightness.light,
+      brightness: Brightness.light,
     ),
-    scaffoldBackgroundColor:
-        dark ? const Color(0xFF0E1526) : const Color(0xFFF2F6FC),
+    scaffoldBackgroundColor: kAppBackground,
     appBarTheme: const AppBarTheme(
       backgroundColor: C.navy,
       foregroundColor: Colors.white,
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? C.blue
+            : const Color(0xFF9FB6C9),
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
   );
 }

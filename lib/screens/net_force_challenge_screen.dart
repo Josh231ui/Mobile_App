@@ -57,8 +57,6 @@ class _NetForceChallengeScreenState extends State<NetForceChallengeScreen> {
   String? _slot2;
   String? _feedback;
   bool? _feedbackOk;
-  // Mission indices whose first attempt has already been sent to the model.
-  final Set<int> _logged = <int>{};
 
   _NFMission get _mission => _nfMissions[_mIndex];
   int get _requiredF => (_mission.targetA * _mission.mass).round();
@@ -83,7 +81,6 @@ class _NetForceChallengeScreenState extends State<NetForceChallengeScreen> {
       _slot2 = null;
       _feedback = null;
       _feedbackOk = null;
-      _logged.clear();
     });
   }
 
@@ -136,21 +133,11 @@ class _NetForceChallengeScreenState extends State<NetForceChallengeScreen> {
       (_slot1 == null ? 0 : _nfForces[int.parse(_slot1!)]) +
       (_slot2 == null ? 0 : _nfForces[int.parse(_slot2!)]);
 
-  void _logAttempt(bool correct) {
-    if (!_logged.add(_mIndex)) return;
-    AppScope.of(context).recordAttempt(
-      lessonId: 3,
-      correct: correct,
-      source: 'challenge',
-    );
-  }
-
   void _run() {
     if (_netForce == 0) return;
     AppScope.of(context).click();
     final a = _netForce / _mission.mass;
     final ok = (_netForce - _requiredF).abs() < 0.01;
-    _logAttempt(ok);
     setState(() {
       _feedbackOk = ok;
       if (ok) {
@@ -282,6 +269,7 @@ class _NetForceChallengeScreenState extends State<NetForceChallengeScreen> {
               startLabel:
                   l10n(context, 'START MISSIONS!', 'SIMULAN ANG MISYON!'),
               onStart: _startGame,
+              onHowToPlay: _showHowToPlay,
               stats: [
                 l10n(context, '5 MISSIONS', '5 NA MISYON'),
                 l10n(context, 'DRAG & DROP', 'I-DRAG AT PAGSAMA'),

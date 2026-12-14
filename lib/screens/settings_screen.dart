@@ -19,7 +19,9 @@ class SettingsScreen extends StatelessWidget {
         children: [
           SwitchListTile(
             secondary: const Icon(Icons.volume_up_rounded),
-            title: Text(l10n(context, 'Sound', 'Tunog')),
+            title: Text(l10n(context, 'Sound & Music', 'Tunog at Musika')),
+            subtitle: Text(l10n(context, 'Background music and sound effects',
+                'Musika sa likod at mga tunog')),
             value: s.sound,
             onChanged: s.setSound,
           ),

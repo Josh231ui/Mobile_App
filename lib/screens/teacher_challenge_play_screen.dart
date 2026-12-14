@@ -505,55 +505,57 @@ class _TeacherChallengePlayScreenState
   }
 
   Widget _choice(int i, TeacherChallenge q) {
-    Color? fill;
-    BorderSide edge = BorderSide(color: C.blue.withValues(alpha: .4));
-    if (_revealed) {
-      if (i == q.answer) {
-        fill = C.green.withValues(alpha: .15);
-        edge = const BorderSide(color: C.green, width: 2);
-      } else if (i == _selection) {
-        fill = C.red.withValues(alpha: .15);
-        edge = const BorderSide(color: C.red, width: 2);
-      }
-    }
+    final answered = _revealed;
+    final isAnswer = i == q.answer;
+    final isPick = i == _selection;
+    final fill = !answered
+        ? C.amber
+        : isAnswer
+            ? C.answerGreen
+            : isPick
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
+    final fg = !answered
+        ? C.navy
+        : (isAnswer || isPick)
+            ? Colors.white
+            : C.navy.withValues(alpha: .55);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: _revealed ? null : () => _pick(i),
+        onTap: answered ? null : () => _pick(i),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: fill ?? cardColor(context),
+            color: fill,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-                color: edge.color, width: edge.width, style: edge.style),
           ),
           child: Row(children: [
             Container(
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: q.answer == i ? C.green : C.blue,
+                color: Colors.white,
               ),
               child: Text('${i + 1}',
                   style: const TextStyle(
-                      color: Colors.white,
+                      color: C.navy,
                       fontSize: 12,
                       fontWeight: FontWeight.w900)),
             ),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(q.choices[i],
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700))),
-            if (_revealed && i == q.answer)
-              const Icon(Icons.check_circle_rounded, color: C.green),
-            if (_revealed && i == _selection && i != q.answer)
-              const Icon(Icons.cancel_rounded, color: C.red),
+                    style: TextStyle(
+                        color: fg, fontSize: 14, fontWeight: FontWeight.w700))),
+            if (answered && isAnswer)
+              const Icon(Icons.check_rounded, color: Colors.white),
+            if (answered && isPick && !isAnswer)
+              const Icon(Icons.close_rounded, color: Colors.white),
           ]),
         ),
       ),

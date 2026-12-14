@@ -11,12 +11,22 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.6
   shared_preferences: ^2.2.3   # local, on-device storage — no server needed
+  supabase_flutter: ^2.18.3
+  url_launcher: ^6.2.5         # open teacher-challenge website links
+  just_audio: ^0.10.6
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
+
+# path_provider_foundation 2.6+ pulls the objective_c native-assets hook,
+# which fails when the Flutter SDK path contains a space. 2.5.1 is the last
+# version without that hook.
+dependency_overrides:
+  path_provider_foundation: 2.5.1
 
 flutter:
   uses-material-design: true
@@ -27,6 +37,8 @@ flutter:
     - assets/vehicles/motorcycle.png
     - assets/images/top_down_biker.png
     - assets/images/pushing_student.png
+    - assets/audio/background_music.mp3
+    - assets/media/
 
 flutter_launcher_icons:
   android: true

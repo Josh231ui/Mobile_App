@@ -81,19 +81,8 @@ class _SessionSixGraphBuilderScreenState
   String? _placed; // piece currently placed on the grid
   String? _feedback;
   bool? _feedbackOk;
-  // Level indices whose first attempt has already been sent to the model.
-  final Set<int> _logged = <int>{};
 
   _GLevel get _cur => _graphLevels[_level];
-
-  void _logAttempt(bool correct) {
-    if (!_logged.add(_level)) return;
-    AppScope.of(context).recordAttempt(
-      lessonId: 6,
-      correct: correct,
-      source: 'challenge',
-    );
-  }
 
   @override
   void dispose() {
@@ -117,7 +106,6 @@ class _SessionSixGraphBuilderScreenState
       _placed = null;
       _feedback = null;
       _feedbackOk = null;
-      _logged.clear();
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _finished || _feedbackOk == true) return;
@@ -134,7 +122,6 @@ class _SessionSixGraphBuilderScreenState
     if (_finished) return;
     _timer?.cancel();
     _advanceTimer?.cancel();
-    _logAttempt(false);
     AppScope.of(context).recordChallenge(_correctCount,
         total: _graphLevels.length, sessionId: 6);
     setState(() {
@@ -142,6 +129,32 @@ class _SessionSixGraphBuilderScreenState
       _finished = true;
       _won = won;
     });
+  }
+
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'Graph Builder · How to Play',
+          'Tagabuo ng Graph · Paano Laruin'),
+      steps: [
+        l10n(context, 'Read the mission and the target velocity-time graph.',
+            'Basahin ang misyon at ang target na velocity-time graph.'),
+        l10n(context, 'Drag the correct line piece onto the grid.',
+            'I-drag ang tamang piraso ng linya sa grid.'),
+        l10n(
+            context,
+            'Press CHECK ANSWER. A correct graph gives +10 points and moves you to the next mission.',
+            'Pindutin ang TIGNAN ANG SAGOT. Ang tamang graph ay +10 puntos at nagpapaabante sa susunod na misyon.'),
+        l10n(
+            context,
+            'You have 30 seconds per mission. Finish all 3 missions to win.',
+            'May 30 segundo bawat misyon. Tapusin ang lahat ng 3 misyon upang manalo.'),
+      ],
+      example: l10n(
+          context,
+          'Positive acceleration: line slopes up. Negative acceleration: line slopes down. Zero acceleration: horizontal line.',
+          'Positibong akselerasyon: pataas ang linya. Negatibong akselerasyon: pababa ang linya. Zero acceleration: pahalang na linya.'),
+    );
   }
 
   void _reset() {
@@ -167,7 +180,6 @@ class _SessionSixGraphBuilderScreenState
     if (_placed == null || _feedback != null || _feedbackOk == true) return;
     AppScope.of(context).click();
     final ok = _placed == _cur.piece;
-    _logAttempt(ok);
     setState(() {
       _feedbackOk = ok;
       _feedback = ok
@@ -202,7 +214,14 @@ class _SessionSixGraphBuilderScreenState
     final tagalog = AppScope.of(context).tagalog;
     return Scaffold(
       appBar: AppBar(
-          actions: const [SessionHomeButton()],
+          actions: [
+            IconButton(
+              onPressed: _showHowToPlay,
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+            ),
+            const SessionHomeButton(),
+          ],
           title:
               Text(l10n(context, 'Session 6 Challenge', 'Hamon sa Sesyon 6'))),
       bottomNavigationBar: const SessionPageNavigationBar(
@@ -232,7 +251,6 @@ class _SessionSixGraphBuilderScreenState
   // ---------------- header ----------------
 
   Widget _banner() {
-    final dark = isDark(context);
     return Row(children: [
       Container(
         width: 44,
@@ -252,8 +270,8 @@ class _SessionSixGraphBuilderScreenState
           TextSpan(children: [
             TextSpan(
                 text: l10n(context, 'CHALLENGE: ', 'HAMON: '),
-                style: TextStyle(
-                    color: dark ? Colors.white : C.navy,
+                style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w900)),
             TextSpan(
@@ -305,6 +323,7 @@ class _SessionSixGraphBuilderScreenState
                   '3 misyon, 30 segundo bawat isa. I-drag ang tamang piraso ng linya sa grid, pagkatapos pindutin ang CHECK ANSWER!'),
               startLabel: l10n(context, 'START BUILDING!', 'MAGSIMULA!'),
               onStart: _startGame,
+              onHowToPlay: _showHowToPlay,
               stats: [
                 l10n(context, '3 MISSIONS', '3 NA MISYON'),
                 l10n(context, '30 SEC EACH', '30 SEGUNDO'),
@@ -460,8 +479,8 @@ class _SessionSixGraphBuilderScreenState
       width: 118,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(l10n(context, 'Graph Pieces', 'Mga Piraso'),
-            style: TextStyle(
-                color: isDark(context) ? Colors.white : C.navy,
+            style: const TextStyle(
+                color: Colors.white,
                 fontSize: 12,
                 fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),

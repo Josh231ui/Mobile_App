@@ -7,7 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/session_page_navigation.dart';
 
 /// SESSION 4 - CHALLENGE: Formula Master.
-/// Solve for acceleration (a = (vf - vi) / t), pick an option, and SUBMIT.
+/// Solve for acceleration, final velocity, or time, pick an option, and SUBMIT.
 /// Correct answers move the car toward the FINISH line.
 class FormulaMasterChallengeScreen extends StatefulWidget {
   const FormulaMasterChallengeScreen({super.key});
@@ -17,46 +17,156 @@ class FormulaMasterChallengeScreen extends StatefulWidget {
       _FormulaMasterChallengeScreenState();
 }
 
+enum _FMFind { acceleration, finalVelocity, time }
+
 class _FMProblem {
-  final double vi, vf, t;
+  final String vehicle;
+  final String vehicleTl;
+  final _FMFind find;
+  final double vi;
+  final double? vf;
+  final double? a;
+  final double? t;
   final List<String> options; // 4 values as strings, one is right
   final int answerIndex;
-  const _FMProblem(this.vi, this.vf, this.t, this.options, this.answerIndex);
+  const _FMProblem(this.vehicle, this.vehicleTl, this.find, this.vi,
+      {this.vf,
+      this.a,
+      this.t,
+      required this.options,
+      required this.answerIndex});
 
-  double get a => (vf - vi) / t;
-  String get aText => _fmNum(a);
+  String get formula => switch (find) {
+        _FMFind.acceleration => 'a = (vf − vi) ÷ t',
+        _FMFind.finalVelocity => 'vf = vi + a × t',
+        _FMFind.time => 't = (vf − vi) ÷ a',
+      };
+
+  List<String> get given => switch (find) {
+        _FMFind.acceleration => [
+            'vi = ${_fmNum(vi)} m/s',
+            'vf = ${_fmNum(vf!)} m/s',
+            't = ${_fmNum(t!)} s',
+          ],
+        _FMFind.finalVelocity => [
+            'vi = ${_fmNum(vi)} m/s',
+            'a = ${_fmNum(a!)} m/s²',
+            't = ${_fmNum(t!)} s',
+          ],
+        _FMFind.time => [
+            'vi = ${_fmNum(vi)} m/s',
+            'vf = ${_fmNum(vf!)} m/s',
+            'a = ${_fmNum(a!)} m/s²',
+          ],
+      };
+
+  String question(bool tagalog) {
+    final name = tagalog ? vehicleTl : vehicle;
+    switch (find) {
+      case _FMFind.acceleration:
+        return tagalog
+            ? 'Tumataas ang velocity ng $name mula ${_fmNum(vi)} m/s hanggang ${_fmNum(vf!)} m/s sa loob ng ${_fmNum(t!)} segundo. Ano ang akselerasyon nito?'
+            : 'A $name increases its velocity from ${_fmNum(vi)} m/s to ${_fmNum(vf!)} m/s in ${_fmNum(t!)} seconds. What is its acceleration?';
+      case _FMFind.finalVelocity:
+        if (a! < 0) {
+          return tagalog
+              ? 'Gumagamit ng preno ang $name at bumabagal nang ${_fmNum(a!)} m/s² mula ${_fmNum(vi)} m/s sa loob ng ${_fmNum(t!)} segundo. Ano ang final velocity nito?'
+              : 'A $name is moving at ${_fmNum(vi)} m/s. It applies its brakes and slows down with an acceleration of ${_fmNum(a!)} m/s² for ${_fmNum(t!)} seconds. What is its final velocity?';
+        }
+        return tagalog
+            ? 'May initial velocity na ${_fmNum(vi)} m/s ang $name at bumibilis ito sa ${_fmNum(a!)} m/s² sa loob ng ${_fmNum(t!)} segundo. Ano ang final velocity nito?'
+            : 'A $name travels at an initial velocity of ${_fmNum(vi)} m/s and accelerates at ${_fmNum(a!)} m/s² for ${_fmNum(t!)} seconds. What is its final velocity?';
+      case _FMFind.time:
+        return tagalog
+            ? 'Bumibiyahe ang $name sa ${_fmNum(vi)} m/s at bumabagal hanggang ${_fmNum(vf!)} m/s na may acceleration na ${_fmNum(a!)} m/s². Gaano katagal bago maabot ang final velocity?'
+            : 'A $name travels at ${_fmNum(vi)} m/s and slows down to ${_fmNum(vf!)} m/s with an acceleration of ${_fmNum(a!)} m/s². How long does it take to reach its final velocity?';
+    }
+  }
 }
 
 String _fmNum(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
-// 10 problems — Level 1 Easy (0-3), Level 2 Medium (4-6), Level 3 Challenge (7-9).
+// 10 problems — Level 1 Easy (0-4), Level 2 Medium (5-7), Level 3 Challenge (8-9).
 const _fmProblems = <_FMProblem>[
-  _FMProblem(5, 25, 4, ['3 m/s²', '4 m/s²', '5 m/s²', '6 m/s²'], 2),
-  _FMProblem(10, 20, 5, ['1 m/s²', '2 m/s²', '3 m/s²', '4 m/s²'], 1),
-  _FMProblem(0, 12, 4, ['2 m/s²', '3 m/s²', '4 m/s²', '5 m/s²'], 1),
-  _FMProblem(8, 16, 8, ['1 m/s²', '2 m/s²', '3 m/s²', '4 m/s²'], 0),
-  _FMProblem(6, 21, 3, ['4 m/s²', '5 m/s²', '6 m/s²', '7 m/s²'], 1),
-  _FMProblem(15, 33, 6, ['2 m/s²', '3 m/s²', '4 m/s²', '5 m/s²'], 1),
-  _FMProblem(12, 4, 4, ['-1 m/s²', '-2 m/s²', '-3 m/s²', '-4 m/s²'], 1),
-  _FMProblem(22, 34, 6, ['1 m/s²', '2 m/s²', '3 m/s²', '4 m/s²'], 1),
-  _FMProblem(9, 39, 6, ['4 m/s²', '5 m/s²', '6 m/s²', '7 m/s²'], 1),
-  _FMProblem(45, 15, 10, ['-1 m/s²', '-2 m/s²', '-3 m/s²', '-4 m/s²'], 2),
+  // Level 1 — Easy: find acceleration.
+  _FMProblem('car', 'kotse', _FMFind.acceleration, 10,
+      vf: 30,
+      t: 5,
+      options: ['3 m/s²', '4 m/s²', '5 m/s²', '6 m/s²'],
+      answerIndex: 1),
+  _FMProblem('bicycle', 'bisikleta', _FMFind.acceleration, 8,
+      vf: 24,
+      t: 4,
+      options: ['2 m/s²', '3 m/s²', '4 m/s²', '5 m/s²'],
+      answerIndex: 2),
+  _FMProblem('bus', 'bus', _FMFind.acceleration, 15,
+      vf: 35,
+      t: 10,
+      options: ['1 m/s²', '2 m/s²', '3 m/s²', '4 m/s²'],
+      answerIndex: 1),
+  _FMProblem('motorcycle', 'motorsiklo', _FMFind.acceleration, 12,
+      vf: 42,
+      t: 6,
+      options: ['3 m/s²', '4 m/s²', '5 m/s²', '6 m/s²'],
+      answerIndex: 2),
+  _FMProblem('train', 'tren', _FMFind.acceleration, 20,
+      vf: 50,
+      t: 10,
+      options: ['1 m/s²', '2 m/s²', '3 m/s²', '4 m/s²'],
+      answerIndex: 2),
+  // Level 2 — Medium: find final velocity.
+  _FMProblem('van', 'van', _FMFind.finalVelocity, 25,
+      a: 4,
+      t: 5,
+      options: ['35 m/s', '40 m/s', '45 m/s', '50 m/s'],
+      answerIndex: 2),
+  _FMProblem('bicycle', 'bisikleta', _FMFind.finalVelocity, 12,
+      a: 3,
+      t: 8,
+      options: ['30 m/s', '36 m/s', '42 m/s', '48 m/s'],
+      answerIndex: 1),
+  _FMProblem('bao-bao', 'bao-bao', _FMFind.finalVelocity, 20,
+      a: 5,
+      t: 6,
+      options: ['40 m/s', '45 m/s', '50 m/s', '55 m/s'],
+      answerIndex: 2),
+  // Level 3 — Challenge.
+  _FMProblem('passenger train', 'passenger train', _FMFind.finalVelocity, 70,
+      a: -5,
+      t: 8,
+      options: ['20 m/s', '25 m/s', '30 m/s', '35 m/s'],
+      answerIndex: 2),
+  _FMProblem('cargo truck', 'cargo truck', _FMFind.time, 80,
+      vf: 20, a: -6, options: ['6 s', '8 s', '10 s', '12 s'], answerIndex: 2),
 ];
 
 const _fmLevels = [
   ['Easy', 'Madali'],
   ['Medium', 'Katamtaman'],
-  ['Challenge', 'Hamón'],
+  ['Challenge', 'Hamon'],
 ];
 
 const _fmHowToPlay = [
-  ['Read the problem.', 'Basahin ang problema.'],
-  ['Compute the acceleration.', 'Kalkulahin ang akselerasyon.'],
-  ['Choose the correct answer.', 'Piliin ang tamang sagot.'],
   [
-    'Earn points and move the car to the finish line!',
-    'Kumita ng puntos at isakay ang kotse papuntang finish line!'
+    'Read the given values and what to find.',
+    'Basahin ang mga bigay at ang hinahanap.'
+  ],
+  [
+    'Use the formula for the missing value.',
+    'Gamitin ang pormula para sa hinahanap.'
+  ],
+  [
+    'Pick an answer and tap SUBMIT. +10 if correct.',
+    'Pumili ng sagot at pindutin ang IPASA. +10 kung tama.'
+  ],
+  [
+    '30 seconds each. Get 4 correct to win.',
+    '30 segundo bawat isa. Kailangan ng 4 tama.'
+  ],
+  [
+    'Time out? Restart from START SOLVING.',
+    'Naubos ang oras? Magsisimula muli.'
   ],
 ];
 
@@ -75,20 +185,9 @@ class _FormulaMasterChallengeScreenState
   int? _selected;
   String? _feedback;
   bool? _feedbackOk;
-  // Problem indices whose first attempt has already been sent to the model.
-  final Set<int> _logged = <int>{};
 
   _FMProblem get _cur => _fmProblems[_pIndex];
-  int get _level => _pIndex < 4 ? 0 : (_pIndex < 7 ? 1 : 2);
-
-  void _logAttempt(bool correct) {
-    if (!_logged.add(_pIndex)) return;
-    AppScope.of(context).recordAttempt(
-      lessonId: 4,
-      correct: correct,
-      source: 'challenge',
-    );
-  }
+  int get _level => _pIndex < 5 ? 0 : (_pIndex < 8 ? 1 : 2);
 
   @override
   void dispose() {
@@ -113,7 +212,6 @@ class _FormulaMasterChallengeScreenState
       _selected = null;
       _feedback = null;
       _feedbackOk = null;
-      _logged.clear();
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -121,22 +219,44 @@ class _FormulaMasterChallengeScreenState
   void _tick() {
     if (!mounted || _finished || _feedbackOk == true) return;
     if (_secondsLeft <= 1) {
-      _logAttempt(false);
-      setState(() {
-        _secondsLeft = 0;
-        _feedback = l10n(context, 'Time is up! The answer was ${_cur.aText}.',
-            'Tapos na ang oras! Ang sagot ay ${_cur.aText}.');
-        _feedbackOk = false;
-        _streak = 0;
-      });
-      _next(_longWaitMs);
+      _returnToStart();
     } else {
       setState(() => _secondsLeft--);
     }
   }
 
+  /// A timeout restarts the whole challenge instead of revealing the answer
+  /// and moving on. This keeps the timed challenge honest and returns the
+  /// student to the START SOLVING screen to try the run again.
+  void _returnToStart() {
+    _timer?.cancel();
+    _advanceTimer?.cancel();
+    setState(() {
+      _playing = false;
+      _finished = false;
+      _won = false;
+      _pIndex = 0;
+      _score = 0;
+      _correctCount = 0;
+      _streak = 0;
+      _secondsLeft = 30;
+      _selected = null;
+      _feedback = null;
+      _feedbackOk = null;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          content: Text(l10n(context, 'Time is up! Back to the start.',
+              'Tapos na ang oras! Bumalik sa simula.')),
+        ),
+      );
+  }
+
   static const int _shortWaitMs = 1100;
-  static const int _longWaitMs = 1500;
 
   void _next(int waitMs) {
     _advanceTimer?.cancel();
@@ -170,6 +290,21 @@ class _FormulaMasterChallengeScreenState
     });
   }
 
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'Formula Master · How to Play',
+          'Master ng Pormula · Paano Laruin'),
+      steps: [
+        for (final step in _fmHowToPlay) l10n(context, step[0], step[1]),
+      ],
+      example: l10n(
+          context,
+          'Examples: a = (30 − 10) ÷ 5 = 4 m/s²; vf = 25 + 4 × 5 = 45 m/s; t = (20 − 80) ÷ (−6) = 10 s.',
+          'Mga halimbawa: a = (30 − 10) ÷ 5 = 4 m/s²; vf = 25 + 4 × 5 = 45 m/s; t = (20 − 80) ÷ (−6) = 10 s.'),
+    );
+  }
+
   void _choose(int i) {
     if (_finished || _feedbackOk == true) return;
     AppScope.of(context).click();
@@ -180,7 +315,6 @@ class _FormulaMasterChallengeScreenState
     if (_finished || _selected == null || _feedbackOk == true) return;
     AppScope.of(context).click();
     final ok = _selected! == _cur.answerIndex;
-    _logAttempt(ok);
     setState(() {
       _feedbackOk = ok;
       if (ok) {
@@ -193,8 +327,8 @@ class _FormulaMasterChallengeScreenState
         _streak = 0;
         _feedback = l10n(
             context,
-            'Not quite. a = (vf − vi) ÷ t = ${_cur.aText}. Try again!',
-            'Hindi pa tama. a = (vf − vi) ÷ t = ${_cur.aText}. Subukan muli!');
+            'Not quite. Check ${_cur.formula} and try again!',
+            'Hindi pa tama. Suriin ang ${_cur.formula} at subukan muli!');
         _selected = null;
       }
     });
@@ -206,7 +340,14 @@ class _FormulaMasterChallengeScreenState
     final tagalog = AppScope.of(context).tagalog;
     return Scaffold(
       appBar: AppBar(
-          actions: const [SessionHomeButton()],
+          actions: [
+            IconButton(
+              onPressed: _showHowToPlay,
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+            ),
+            const SessionHomeButton(),
+          ],
           title:
               Text(l10n(context, 'Session 4 Challenge', 'Hamon sa Sesyon 4'))),
       bottomNavigationBar: const SessionPageNavigationBar(
@@ -236,7 +377,6 @@ class _FormulaMasterChallengeScreenState
   // ---------------- header ----------------
 
   Widget _banner() {
-    final dark = isDark(context);
     return Row(children: [
       Container(
         width: 44,
@@ -256,8 +396,8 @@ class _FormulaMasterChallengeScreenState
           TextSpan(children: [
             TextSpan(
                 text: l10n(context, 'CHALLENGE: ', 'HAMON: '),
-                style: TextStyle(
-                    color: dark ? Colors.white : C.navy,
+                style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 19,
                     fontWeight: FontWeight.w900)),
             TextSpan(
@@ -305,10 +445,11 @@ class _FormulaMasterChallengeScreenState
                   'HAMON: MASTER NG PORMULA'),
               description: l10n(
                   context,
-                  '10 problems, 3 levels, 30 seconds each. Compute a = (vf − vi) ÷ t and reach the finish line!',
-                  '10 na problema, 3 antas, 30 segundo bawat isa. Kalkulahin ang a = (vf − vi) ÷ t at umabot sa finish line!'),
+                  '10 problems: 5 Easy, 3 Medium, 2 Challenge. Use the right formula to reach the finish line!',
+                  '10 problema: 5 Madali, 3 Katamtaman, 2 Hamon. Gamitin ang tamang pormula para umabot sa finish line!'),
               startLabel: l10n(context, 'START SOLVING!', 'MAGSAGOT NGA!'),
               onStart: _startGame,
+              onHowToPlay: _showHowToPlay,
               stats: [
                 l10n(context, '10 PROBLEMS', '10 NA PROBLEMA'),
                 l10n(context, '3 LEVELS', '3 NA ANTAS'),
@@ -412,6 +553,11 @@ class _FormulaMasterChallengeScreenState
         child: _pill('🔥', l10n(context, 'Streak', 'Sunod-sunod'), '$_streak',
             Colors.orange),
       ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: _pill('🏅', l10n(context, 'Level', 'Antas'),
+            '${_level + 1}/${_fmLevels.length}', C.blue),
+      ),
     ]);
   }
 
@@ -494,7 +640,7 @@ class _FormulaMasterChallengeScreenState
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: _level == 0
                   ? const Color(0xFFDFF3E0)
@@ -510,23 +656,21 @@ class _FormulaMasterChallengeScreenState
                           : C.red),
             ),
             child: Text(
-                '${l10n(context, 'Level', 'Antas')} ${_level + 1} – ${tagalog ? _fmLevels[_level][1] : _fmLevels[_level][0]}',
+                '${l10n(context, 'LEVEL', 'ANTAS')} ${_level + 1} · ${tagalog ? _fmLevels[_level][1] : _fmLevels[_level][0]}',
                 style: TextStyle(
                     color: _level == 0
                         ? C.green
                         : _level == 1
                             ? const Color(0xFFB98A14)
                             : C.red,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w900)),
           ),
         ]),
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-            child: Text(_questionText(tagalog),
-                maxLines: 5,
-                overflow: TextOverflow.ellipsis,
+            child: Text(_cur.question(tagalog),
                 style: const TextStyle(
                     color: C.navy,
                     fontSize: 15.5,
@@ -550,31 +694,18 @@ class _FormulaMasterChallengeScreenState
                       fontSize: 10.5,
                       fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text('vi = ${_fmNum(_cur.vi)} m/s',
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800)),
-              Text('vf = ${_fmNum(_cur.vf)} m/s',
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800)),
-              Text('t = ${_fmNum(_cur.t)} s',
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800)),
+              for (final line in _cur.given)
+                Text(line,
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800)),
             ]),
           ),
         ]),
       ]),
     );
   }
-
-  String _questionText(bool tagalog) => tagalog
-      ? 'Nagbabago ang velocity ng kotse mula ${_fmNum(_cur.vi)} m/s tungong ${_fmNum(_cur.vf)} m/s sa loob ng ${_fmNum(_cur.t)} segundo. Ano ang akselerasyon nito?'
-      : 'A car changes from ${_fmNum(_cur.vi)} m/s to ${_fmNum(_cur.vf)} m/s in ${_fmNum(_cur.t)} seconds. What is its acceleration?';
 
   Widget _choicesGrid(bool tagalog) {
     const letters = ['A', 'B', 'C', 'D'];
@@ -760,7 +891,7 @@ class _FormulaMasterChallengeScreenState
               const SizedBox(width: 6),
               Expanded(
                 child: Text(tagalog ? _fmHowToPlay[i][1] : _fmHowToPlay[i][0],
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: C.navy,
@@ -802,8 +933,10 @@ class _FormulaMasterChallengeScreenState
                   const SizedBox(height: 8),
                   Text(
                       _won
-                          ? l10n(context, 'You can now calculate acceleration!',
-                              'Alam mo na ngayong kalkulahin ang akselerasyon!')
+                          ? l10n(
+                              context,
+                              'You can now use the acceleration, final velocity, and time formulas!',
+                              'Kaya mo nang gamitin ang mga pormula ng akselerasyon, final velocity, at oras!')
                           : '${l10n(context, 'Solved', 'Nalutas')}: $_correctCount / ${_fmProblems.length}  ·  ${l10n(context, 'Score', 'Iskor')}: $_score',
                       textAlign: TextAlign.center,
                       style: TextStyle(

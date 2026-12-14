@@ -107,20 +107,9 @@ class _DirectionDashChallengeScreenState
   int _secondsLeft = 30;
   String? _feedback;
   bool? _feedbackOk;
-  // Question indices whose first attempt has already been sent to the model.
-  final Set<int> _logged = <int>{};
 
   _DashQ get _cur => _dashQuestions[_qIndex];
   int get _level => _qIndex < 4 ? 0 : (_qIndex < 7 ? 1 : 2);
-
-  void _logAttempt(bool correct) {
-    if (!_logged.add(_qIndex)) return;
-    AppScope.of(context).recordAttempt(
-      lessonId: 5,
-      correct: correct,
-      source: 'challenge',
-    );
-  }
 
   @override
   void dispose() {
@@ -143,7 +132,6 @@ class _DirectionDashChallengeScreenState
       _secondsLeft = 30;
       _feedback = null;
       _feedbackOk = null;
-      _logged.clear();
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -151,7 +139,6 @@ class _DirectionDashChallengeScreenState
   void _tick() {
     if (!mounted || _finished || _feedbackOk == true) return;
     if (_secondsLeft <= 1) {
-      _logAttempt(false);
       setState(() {
         _secondsLeft = 0;
         _feedback = l10n(context, 'Time is up! The car does not move forward.',
@@ -200,11 +187,26 @@ class _DirectionDashChallengeScreenState
 
   void _restart() => _startGame();
 
+  void _showHowToPlay() {
+    final tagalog = AppScope.of(context).tagalog;
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'Direction Dash · How to Play',
+          'Direction Dash · Paano Laruin'),
+      steps: [
+        for (final step in _dashHowToPlay) tagalog ? step[1] : step[0],
+      ],
+      example: l10n(
+          context,
+          'Example: slowing down = negative acceleration; turning without changing speed = direction change.',
+          'Halimbawa: paghina = negatibong akselerasyon; pagliko na pareho ang bilis = pagbabago ng direksyon.'),
+    );
+  }
+
   void _act(int choice) {
     if (_finished || _feedbackOk == true) return;
     AppScope.of(context).click();
     final ok = choice == _cur.answer;
-    _logAttempt(ok);
     setState(() {
       _feedbackOk = ok;
       if (ok) {
@@ -242,7 +244,14 @@ class _DirectionDashChallengeScreenState
     final tagalog = AppScope.of(context).tagalog;
     return Scaffold(
       appBar: AppBar(
-          actions: const [SessionHomeButton()],
+          actions: [
+            IconButton(
+              onPressed: _showHowToPlay,
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+            ),
+            const SessionHomeButton(),
+          ],
           title:
               Text(l10n(context, 'Session 5 Challenge', 'Hamon sa Sesyon 5'))),
       bottomNavigationBar: const SessionPageNavigationBar(
@@ -272,7 +281,6 @@ class _DirectionDashChallengeScreenState
   // ---------------- header ----------------
 
   Widget _banner() {
-    final dark = isDark(context);
     return Row(children: [
       Container(
         width: 44,
@@ -292,8 +300,8 @@ class _DirectionDashChallengeScreenState
           TextSpan(children: [
             TextSpan(
                 text: l10n(context, 'CHALLENGE: ', 'HAMON: '),
-                style: TextStyle(
-                    color: dark ? Colors.white : C.navy,
+                style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 19,
                     fontWeight: FontWeight.w900)),
             TextSpan(
@@ -345,6 +353,7 @@ class _DirectionDashChallengeScreenState
                   '10 na tanong, 3 antas, 30 segundo bawat isa. Sumagot nang tama at tatakbó ang kotse patungo sa finish line!'),
               startLabel: l10n(context, 'START DASHING!', 'MAGTAKBO NGA!'),
               onStart: _startGame,
+              onHowToPlay: _showHowToPlay,
               stats: [
                 l10n(context, '10 QUESTIONS', '10 NA TANONG'),
                 l10n(context, '3 LEVELS', '3 NA ANTAS'),

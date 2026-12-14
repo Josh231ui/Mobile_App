@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/content.dart';
+import '../services/online_service.dart';
 
 // Everything is saved on the device with SharedPreferences (no internet).
 class AppState extends ChangeNotifier {
@@ -16,12 +17,13 @@ class AppState extends ChangeNotifier {
 
   bool sound = true;
   bool animation = true;
-  bool dark = false;
   bool tagalog = false;
   double textScale = 1.0;
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
+    // Remove the retired local attempt history.
+    await _p.remove('attemptsV1');
     // Earlier releases stored topic IDs with a different curriculum. Clear only
     // those completion flags so old topics cannot unlock the new sessions.
     if ((_p.getInt('curriculumVersion') ?? 1) < 2) {
@@ -38,7 +40,6 @@ class AppState extends ChangeNotifier {
         (_p.getInt('session1RushUnlocked') ?? 1).clamp(1, 4).toInt();
     sound = _p.getBool('sound') ?? true;
     animation = _p.getBool('animation') ?? true;
-    dark = _p.getBool('dark') ?? false;
     tagalog = _p.getBool('tagalog') ?? false;
     textScale = _p.getDouble('textScale') ?? 1.0;
   }
@@ -52,7 +53,6 @@ class AppState extends ChangeNotifier {
     _p.setInt('session1RushUnlocked', session1RushUnlocked);
     _p.setBool('sound', sound);
     _p.setBool('animation', animation);
-    _p.setBool('dark', dark);
     _p.setBool('tagalog', tagalog);
     _p.setDouble('textScale', textScale);
     notifyListeners();
@@ -93,6 +93,8 @@ class AppState extends ChangeNotifier {
 
   void completeLesson(int id) {
     if (completed.add(id)) _save();
+    OnlineService.I.reportScore(
+        sessionId: id, kind: 'lesson', label: 'Lesson', score: 1, maxScore: 1);
   }
 
   void completeRushLevel(int level) {
@@ -114,11 +116,20 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void recordChallenge(int score, {int total = 10}) {
+  void recordChallenge(int score, {int total = 10, int? sessionId}) {
     challengesDone++;
     final normalized = total == 0 ? 0 : (score * quiz.length / total).round();
     if (normalized > bestScore) bestScore = normalized;
     _save();
+    // Fire-and-forget online sync for the teacher dashboard.
+    if (sessionId != null) {
+      OnlineService.I.reportScore(
+          sessionId: sessionId,
+          kind: 'challenge',
+          label: 'Quiz',
+          score: score,
+          maxScore: total);
+    }
   }
 
   void resetProgress() {
@@ -138,11 +149,6 @@ class AppState extends ChangeNotifier {
 
   void setAnimation(bool v) {
     animation = v;
-    _save();
-  }
-
-  void setDark(bool v) {
-    dark = v;
     _save();
   }
 

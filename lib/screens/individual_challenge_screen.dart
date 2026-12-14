@@ -81,12 +81,6 @@ class _IndividualChallengeScreenState extends State<IndividualChallengeScreen> {
     s.click();
     final question = questions[idx];
     final correct = i == question.answer;
-    // Feed the adaptive model one data point per question.
-    s.recordAttempt(
-      lessonId: question.lessonId,
-      correct: correct,
-      source: widget.sessionId == null ? 'quiz' : 'session',
-    );
     setState(() {
       sel = i;
       if (correct) {
@@ -94,19 +88,6 @@ class _IndividualChallengeScreenState extends State<IndividualChallengeScreen> {
       } else {
         wrong.add(question.lessonId);
       }
-    });
-    // In the mixed quiz, re-order the remaining questions toward the skills
-    // that are most useful to practise next.
-    if (widget.sessionId == null) _adaptRemaining();
-  }
-
-  void _adaptRemaining() {
-    final remaining = questions.length - idx - 1;
-    if (remaining <= 0) return;
-    final ordered = AppScope.of(context)
-        .adaptiveOrder(_questions.sublist(idx + 1));
-    setState(() {
-      _questions.replaceRange(idx + 1, _questions.length, ordered);
     });
   }
 
@@ -326,39 +307,69 @@ class _SessionSevenQuizScreen extends StatefulWidget {
 
 class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
   final Map<int, int> _answers = {};
-  int _index = 0;
+  final ScrollController _scroll = ScrollController();
   bool _playing = false;
+  bool _checked = false;
+
   List<Quiz> get _questions => sessionQuizzes[7]!;
 
   static const _vehicles = ['🏍️', '🚌', '🚴', '⚽', '✈️'];
+  static const _accents = [C.blue, C.green, C.orange, C.purple, C.teal];
+  static const _optionTints = [
+    Color(0xFFEAF4FF),
+    Color(0xFFE8F8EF),
+    Color(0xFFFFF2E2),
+    Color(0xFFF2ECFF),
+  ];
+
+  bool get _allAnswered => _answers.length == _questions.length;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _pick(int questionIndex, int option) {
-    if (_answers.containsKey(questionIndex)) return;
+    if (_checked) return;
     AppScope.of(context).click();
-    final question = _questions[questionIndex];
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() => _answers[questionIndex] = option);
   }
 
-  void _back() {
-    if (_index == 0) return;
-    setState(() => _index--);
+  void _checkAnswers() {
+    if (!_allAnswered || _checked) return;
+    AppScope.of(context).click();
+    setState(() => _checked = true);
+    if (AppScope.of(context).animation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
   }
 
-  void _onNext() {
-    final s = AppScope.of(context);
-    s.click();
-    if (_index == _questions.length - 1) {
-      _finish();
-      return;
+  void _tryAgain() {
+    AppScope.of(context).click();
+    setState(() {
+      _answers.clear();
+      _checked = false;
+    });
+    if (AppScope.of(context).animation && _scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
     }
-    setState(() => _index++);
   }
 
   void _finish() {
+    if (!_checked) return;
     final score = _answers.entries
         .where((entry) => _questions[entry.key].answer == entry.value)
         .length;
@@ -439,15 +450,29 @@ class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
 
   Widget _ribbon() => Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
             color: C.yellow, borderRadius: BorderRadius.circular(11)),
         child: Text(
-            l10n(context, 'Choose the best answer for each question.',
-                'Piliin ang pinakamahusay na sagot sa bawat tanong.'),
+            l10n(context, 'Answer all 5 questions, then tap CHECK ANSWERS.',
+                'Sagutin ang lahat ng 5 tanong, pagkatapos ay pindutin ang SURIIN ANG MGA SAGOT.'),
             textAlign: TextAlign.center,
             style: const TextStyle(
-                color: C.navy, fontSize: 13.5, fontWeight: FontWeight.w900)),
+                color: C.navy, fontSize: 13.2, fontWeight: FontWeight.w900)),
+      );
+
+  Widget _introChip(String en, String tl) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF7FD),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFBFE4F4)),
+        ),
+        child: Text(
+          l10n(context, en, tl),
+          style: const TextStyle(
+              color: C.navy, fontSize: 10.5, fontWeight: FontWeight.w900),
+        ),
       );
 
   Widget _introBody(BuildContext context, bool tagalog) {
@@ -464,13 +489,42 @@ class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
                 color: Colors.white, borderRadius: BorderRadius.circular(20)),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF7FD),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text('🧠', style: TextStyle(fontSize: 31)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n(context, 'Motion Check', 'Pagsusuri ng Paggalaw'),
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 12),
               Text(
                   l10n(
                       context,
-                      'One question shows at a time — start with Question 1 and keep going until Question 5!',
-                      'Isang tanong ang ipapakita sa isang beses — simulan sa Tanong 1 at ituloy hanggang Tanong 5!'),
+                      'Five color-coded questions about speed, velocity, and acceleration. Answer them all, tap Check Answers, and review the explanations.',
+                      'Limang makukulay na tanong tungkol sa speed, velocity, at acceleration. Sagutin lahat, pindutin ang Check Answers, at suriin ang mga paliwanag.'),
                   style: TextStyle(
                       color: Colors.grey.shade700, fontSize: 15, height: 1.45)),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _introChip('5 QUESTIONS', '5 TANONG'),
+                _introChip('MC + TRUE/FALSE', 'MC + TAMA/MALI'),
+                _introChip('CHECK ANSWERS', 'SURIIN ANG MGA SAGOT'),
+              ]),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -493,68 +547,131 @@ class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
   }
 
   Widget _quizBody(BuildContext context, bool tagalog) {
-    final answered = _answers.containsKey(_index);
-    return LayoutBuilder(builder: (context, constraints) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
-          child: IntrinsicHeight(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _banner(),
-                const SizedBox(height: 10),
-                _ribbon(),
-                const SizedBox(height: 9),
-                Row(children: [
-                  Expanded(
-                    child: AnimatedBar(
-                      value: (_index + (answered ? 1 : 0)) / _questions.length,
-                      color: C.green,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                      l10n(context, '${_index + 1} OF ${_questions.length}',
-                          '${_index + 1} SA ${_questions.length}'),
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12)),
-                ]),
-                const Spacer(),
-                _questionCard(context, _index, tagalog),
-                const Spacer(),
-                Container(
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0757A9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.flag_rounded, color: Colors.white, size: 18),
-                        SizedBox(width: 8),
-                        Icon(Icons.emoji_events_rounded,
-                            color: Color(0xFFFFD343), size: 29),
-                      ]),
-                ),
-              ],
+    final answered = _answers.length;
+    return ListView(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
+      children: [
+        _banner(),
+        const SizedBox(height: 10),
+        _ribbon(),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: AnimatedBar(
+              value: answered / _questions.length,
+              color: _checked ? C.green : C.yellow,
             ),
           ),
+          const SizedBox(width: 8),
+          Text(
+              l10n(context, '$answered OF ${_questions.length}',
+                  '$answered SA ${_questions.length}'),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12)),
+        ]),
+        const SizedBox(height: 12),
+        if (_checked) ...[
+          _scoreCard(context, tagalog),
+          const SizedBox(height: 12),
+        ],
+        for (var i = 0; i < _questions.length; i++) ...[
+          _questionPanel(context, i, tagalog),
+          if (i != _questions.length - 1) const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          _checked
+              ? l10n(
+                  context,
+                  'Review your answers, then tap FINISH QUIZ or TRY AGAIN.',
+                  'Suriin ang mga sagot, pagkatapos ay pindutin ang FINISH QUIZ o TRY AGAIN.')
+              : _allAnswered
+                  ? l10n(
+                      context,
+                      'All questions answered! Tap CHECK ANSWERS below.',
+                      'Nasagot na lahat! Pindutin ang CHECK ANSWERS sa ibaba.')
+                  : l10n(
+                      context,
+                      'Answer all ${_questions.length} questions to enable CHECK ANSWERS.',
+                      'Sagutin ang lahat ng ${_questions.length} tanong para ma-enable ang CHECK ANSWERS.'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              color: Colors.white.withValues(alpha: .9),
+              fontSize: 12,
+              fontWeight: FontWeight.w700),
         ),
-      );
-    });
+      ],
+    );
+  }
+
+  Widget _scoreCard(BuildContext context, bool tagalog) {
+    final score = _answers.entries
+        .where((entry) => _questions[entry.key].answer == entry.value)
+        .length;
+    final perfect = score == _questions.length;
+    final color = perfect
+        ? C.green
+        : score >= 3
+            ? C.orange
+            : C.red;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Row(children: [
+        Container(
+          width: 50,
+          height: 50,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Text('$score',
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  l10n(context, 'You got $score out of ${_questions.length}.',
+                      'Nakuha mo ang $score sa ${_questions.length}.'),
+                  style: const TextStyle(
+                      color: C.navy,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(
+                  perfect
+                      ? l10n(
+                          context, 'Perfect score! 🎉', 'Perpektong iskor! 🎉')
+                      : l10n(
+                          context,
+                          'Review the green and red panels below. Try again if you want a better score.',
+                          'Suriin ang berde at pulang panel sa ibaba. Subukan muli kung gusto mo ng mas mataas na iskor.'),
+                  style: TextStyle(
+                      color: Colors.grey.shade700,
+                      fontSize: 12.5,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tagalog = AppScope.of(context).tagalog;
-    final answered = _answers.containsKey(_index);
-    final last = _index == _questions.length - 1;
     return Scaffold(
       appBar: AppBar(
         actions: const [SessionHomeButton()],
@@ -576,36 +693,50 @@ class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 5, 10, 8),
-                child: Row(children: [
-                  if (_index > 0) ...[
-                    SizedBox(
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: _back,
-                        style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: C.navy,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14))),
-                        child: Text(l10n(context, 'BACK', 'BALIK'),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w900)),
+                child: _checked
+                    ? Row(children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton(
+                              onPressed: _tryAgain,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                side: const BorderSide(
+                                    color: Colors.white, width: 1.5),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14)),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                    l10n(context, 'TRY AGAIN', 'SUBUKAN MULI'),
+                                    style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w900)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: BigButton(
+                            l10n(context, 'FINISH QUIZ', 'TAPUSIN'),
+                            color: C.orange,
+                            icon: Icons.flag_rounded,
+                            onTap: _finish,
+                          ),
+                        ),
+                      ])
+                    : BigButton(
+                        l10n(context, 'CHECK ANSWERS', 'SURIIN ANG MGA SAGOT'),
+                        color: C.orange,
+                        icon: Icons.fact_check_rounded,
+                        onTap: _allAnswered ? _checkAnswers : null,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: BigButton(
-                      last
-                          ? l10n(
-                              context, 'FINISH QUIZ', 'TAPUSIN ANG PAGSUSULIT')
-                          : l10n(context, 'NEXT QUESTION', 'SUSUNOD NA TANONG'),
-                      color: C.orange,
-                      onTap: answered ? _onNext : null,
-                    ),
-                  ),
-                ]),
               ),
             ),
           ),
@@ -617,152 +748,330 @@ class _SessionSevenQuizScreenState extends State<_SessionSevenQuizScreen> {
     );
   }
 
-  Widget _questionCard(BuildContext context, int index, bool tagalog) {
+  Widget _questionPanel(BuildContext context, int index, bool tagalog) {
     final question = _questions[index];
+    final accent = _accents[index % _accents.length];
     final selected = _answers[index];
-    final dark = isDark(context);
+    final isTrueFalse = question.options.length == 2;
+    final correct = selected == question.answer;
     return Container(
-      padding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF171D33) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF78D9F4), width: 1.5),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: .55), width: 2),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x33002F72), blurRadius: 4, offset: Offset(0, 2))
+              color: Color(0x33002F72), blurRadius: 5, offset: Offset(0, 2))
         ],
       ),
       child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration:
-                const BoxDecoration(color: C.blue, shape: BoxShape.circle),
-            child: Text('${index + 1}',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 78,
-            height: 66,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF223052) : const Color(0xFFEAF7FD),
-              borderRadius: BorderRadius.circular(10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          color: accent,
+          child: Row(children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
+              child: Text('${index + 1}',
+                  style: TextStyle(
+                      color: accent,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900)),
             ),
-            child: Text(_vehicles[index], style: const TextStyle(fontSize: 46)),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(question.questionFor(tagalog),
-                style: TextStyle(
-                    color: dark ? Colors.white : C.navy,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25)),
-          ),
-        ]),
-        const SizedBox(height: 6),
-        for (var option = 0; option < question.options.length; option++) ...[
-          SizedBox(
-            height: 66,
-            child: _answerButton(
-                context, question, index, option, selected, tagalog),
-          ),
-          if (option != question.options.length - 1) const SizedBox(height: 8),
-        ],
-        if (selected != null) ...[
-          const SizedBox(height: 5),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              selected == question.answer
-                  ? l10n(context, 'Correct! ${question.whyFor(tagalog)}',
-                      'Tama! ${question.whyFor(true)}')
-                  : l10n(context, 'Review: ${question.whyFor(tagalog)}',
-                      'Paliwanag: ${question.whyFor(true)}'),
-              style: TextStyle(
-                  color: selected == question.answer
-                      ? const Color(0xFF16834F)
-                      : const Color(0xFF9B5B19),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                  l10n(context, 'QUESTION ${index + 1}', 'TANONG ${index + 1}'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .4)),
             ),
-          ),
-        ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .22),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: .55)),
+              ),
+              child: Text(
+                  isTrueFalse
+                      ? l10n(context, 'TRUE / FALSE', 'TAMA / MALI')
+                      : l10n(context, 'MULTIPLE CHOICE', 'PAGPIPILIAN'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900)),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 58,
+                height: 58,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: accent.withValues(alpha: .3)),
+                ),
+                child: Text(_vehicles[index % _vehicles.length],
+                    style: const TextStyle(fontSize: 33)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(question.questionFor(tagalog),
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25)),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            if (isTrueFalse)
+              Row(children: [
+                Expanded(
+                    child: _tfButton(context, index, question, 0, tagalog)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _tfButton(context, index, question, 1, tagalog)),
+              ])
+            else
+              for (var option = 0;
+                  option < question.options.length;
+                  option++) ...[
+                _optionButton(context, index, question, option, tagalog),
+                if (option != question.options.length - 1)
+                  const SizedBox(height: 8),
+              ],
+            if (_checked) ...[
+              const SizedBox(height: 10),
+              _feedback(context, question, correct, tagalog),
+            ],
+          ]),
+        ),
       ]),
     );
   }
 
-  Widget _answerButton(BuildContext context, Quiz question, int questionIndex,
-      int option, int? selected, bool tagalog) {
-    final isAnswer = option == question.answer;
-    final isSelected = option == selected;
-    final dark = isDark(context);
-    final background = selected == null
-        ? dark
-            ? const Color(0xFF223052)
-            : const Color(0xFFF1F8FF)
-        : isAnswer
-            ? const Color(0xFFDDF5E5)
-            : isSelected
-                ? const Color(0xFFFFE2E4)
-                : dark
-                    ? const Color(0xFF223052)
-                    : const Color(0xFFF1F8FF);
-    final letterColor = [C.blue, C.orange, C.green, C.purple][option % 4];
-    final tileBorder = dark ? const Color(0xFF3A4666) : const Color(0xFFD4E0ED);
+  Widget _optionButton(BuildContext context, int questionIndex, Quiz question,
+      int option, bool tagalog) {
+    final selected = _answers[questionIndex] == option;
+    final isCorrect = option == question.answer;
+    final showResult = _checked;
+    final wrongSelected = showResult && selected && !isCorrect;
+    final accent = _accents[questionIndex % _accents.length];
+
+    final Color background;
+    final Color foreground;
+    final Color border;
+    if (!showResult) {
+      background =
+          selected ? accent : _optionTints[option % _optionTints.length];
+      foreground = selected ? Colors.white : C.navy;
+      border = selected ? accent : const Color(0xFFC9D9E8);
+    } else if (isCorrect) {
+      background = C.answerGreen;
+      foreground = Colors.white;
+      border = C.answerGreen;
+    } else if (wrongSelected) {
+      background = C.answerRed;
+      foreground = Colors.white;
+      border = C.answerRed;
+    } else {
+      background = Colors.white;
+      foreground = C.navy.withValues(alpha: .72);
+      border = const Color(0xFFD8E2EC);
+    }
+
+    final letterColor =
+        showResult && (isCorrect || wrongSelected) ? Colors.white : accent;
+    final letterBackground = showResult && (isCorrect || wrongSelected)
+        ? Colors.white.withValues(alpha: .22)
+        : Colors.white;
+
     return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(10),
+      color: Colors.transparent,
       child: InkWell(
-        onTap: selected == null ? () => _pick(questionIndex, option) : null,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        onTap: _checked ? null : () => _pick(questionIndex, option),
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: AppScope.of(context).animation
+              ? const Duration(milliseconds: 180)
+              : Duration.zero,
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            color: background,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected != null && (isAnswer || isSelected)
-                  ? isAnswer
-                      ? C.green
-                      : C.red
-                  : tileBorder,
+              color: border,
+              width: selected || (showResult && (isCorrect || wrongSelected))
+                  ? 2
+                  : 1.2,
             ),
           ),
           child: Row(children: [
-            CircleAvatar(
-              radius: 13,
-              backgroundColor: letterColor,
+            Container(
+              width: 27,
+              height: 27,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: letterBackground,
+                shape: BoxShape.circle,
+                border: Border.all(color: letterColor.withValues(alpha: .35)),
+              ),
               child: Text(String.fromCharCode(65 + option),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
+                  style: TextStyle(
+                      color: letterColor,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900)),
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(question.optionsFor(tagalog)[option],
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: dark ? Colors.white : C.navy,
+                      color: foreground,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      height: 1.15)),
+                      height: 1.2)),
             ),
-            if (selected != null && isAnswer)
-              const Icon(Icons.check_circle, color: C.green, size: 17),
-            if (selected != null && isSelected && !isAnswer)
-              const Icon(Icons.cancel, color: C.red, size: 17),
+            if (showResult && isCorrect)
+              const Icon(Icons.check_circle_rounded,
+                  color: Colors.white, size: 19),
+            if (wrongSelected)
+              const Icon(Icons.cancel_rounded, color: Colors.white, size: 19),
           ]),
         ),
       ),
+    );
+  }
+
+  Widget _tfButton(BuildContext context, int questionIndex, Quiz question,
+      int option, bool tagalog) {
+    final selected = _answers[questionIndex] == option;
+    final isCorrect = option == question.answer;
+    final showResult = _checked;
+    final wrongSelected = showResult && selected && !isCorrect;
+    final base = option == 0 ? C.green : C.red;
+
+    final Color background;
+    final Color foreground;
+    final Color border;
+    if (!showResult) {
+      background = selected ? base : base.withValues(alpha: .10);
+      foreground = selected ? Colors.white : C.navy;
+      border = base.withValues(alpha: selected ? 1.0 : .55);
+    } else if (isCorrect) {
+      background = C.answerGreen;
+      foreground = Colors.white;
+      border = C.answerGreen;
+    } else if (wrongSelected) {
+      background = C.answerRed;
+      foreground = Colors.white;
+      border = C.answerRed;
+    } else {
+      background = Colors.white;
+      foreground = C.navy.withValues(alpha: .65);
+      border = const Color(0xFFD8E2EC);
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _checked ? null : () => _pick(questionIndex, option),
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: AppScope.of(context).animation
+              ? const Duration(milliseconds: 180)
+              : Duration.zero,
+          height: 62,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: border,
+              width: selected || (showResult && (isCorrect || wrongSelected))
+                  ? 2.5
+                  : 1.5,
+            ),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(option == 0 ? Icons.check_rounded : Icons.close_rounded,
+                color: foreground, size: 24),
+            const SizedBox(width: 8),
+            Text(question.optionsFor(tagalog)[option].toUpperCase(),
+                style: TextStyle(
+                    color: foreground,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .4)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _feedback(
+      BuildContext context, Quiz question, bool correct, bool tagalog) {
+    final color = correct ? C.green : C.red;
+    final correctAnswer = question.options.length == 2
+        ? question.optionsFor(tagalog)[question.answer]
+        : '${String.fromCharCode(65 + question.answer)}. '
+            '${question.optionsFor(tagalog)[question.answer]}';
+    final correctAnswerTl = question.options.length == 2
+        ? question.optionsFor(true)[question.answer]
+        : '${String.fromCharCode(65 + question.answer)}. '
+            '${question.optionsFor(true)[question.answer]}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .45)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(correct ? Icons.check_circle_rounded : Icons.info_rounded,
+            color: color, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                correct
+                    ? l10n(context, 'Correct!', 'Tama!')
+                    : l10n(context, 'Not quite.', 'Hindi tama.'),
+                style: TextStyle(
+                    color: color, fontSize: 13, fontWeight: FontWeight.w900)),
+            if (!correct) ...[
+              const SizedBox(height: 2),
+              Text(
+                  l10n(context, 'Correct answer: $correctAnswer',
+                      'Tamang sagot: $correctAnswerTl'),
+                  style: TextStyle(
+                      color: color, fontSize: 12, fontWeight: FontWeight.w800)),
+            ],
+            const SizedBox(height: 3),
+            Text(question.whyFor(tagalog),
+                style: TextStyle(
+                    color: C.navy.withValues(alpha: .82),
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -921,11 +1230,6 @@ class _SessionEightQuizScreenState extends State<_SessionEightQuizScreen> {
   void _pick(int questionIndex, int option) {
     if (_answers.containsKey(questionIndex)) return;
     AppScope.of(context).click();
-    final question = _questions[questionIndex];
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() => _answers[questionIndex] = option);
   }
 
@@ -1197,38 +1501,34 @@ class _SessionEightQuizScreenState extends State<_SessionEightQuizScreen> {
       Quiz question, int index, int option, int? selected, bool tagalog) {
     final isSelected = selected == option;
     final isCorrect = selected != null && option == question.answer;
-    final bg = selected == null
-        ? const Color(0xFFFFF1B8)
+    final answered = selected != null;
+    final bg = !answered
+        ? C.amber
         : isCorrect
-            ? const Color(0xFFD9F5E1)
+            ? C.answerGreen
             : isSelected
-                ? const Color(0xFFFFD8D8)
-                : const Color(0xFFFFF1B8);
-    final letterColor = [C.blue, C.orange, C.green, C.red][option % 4];
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
+    final fg = !answered
+        ? C.navy
+        : (isCorrect || isSelected)
+            ? Colors.white
+            : C.navy.withValues(alpha: .55);
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
-        onTap: selected == null ? () => _pick(index, option) : null,
+        onTap: answered ? null : () => _pick(index, option),
         borderRadius: BorderRadius.circular(9),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-                color: isCorrect
-                    ? C.green
-                    : isSelected
-                        ? C.red
-                        : const Color(0xFFE1C45E)),
-          ),
           child: Row(children: [
             CircleAvatar(
                 radius: 12,
-                backgroundColor: letterColor,
+                backgroundColor: Colors.white,
                 child: Text(String.fromCharCode(65 + option),
                     style: const TextStyle(
-                        color: Colors.white,
+                        color: C.navy,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w900))),
             const SizedBox(width: 7),
@@ -1236,11 +1536,15 @@ class _SessionEightQuizScreenState extends State<_SessionEightQuizScreen> {
                 child: Text(question.optionsFor(tagalog)[option],
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: C.navy,
+                    style: TextStyle(
+                        color: fg,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         height: 1.15))),
+            if (answered && isCorrect)
+              const Icon(Icons.check_rounded, color: Colors.white, size: 16),
+            if (answered && isSelected && !isCorrect)
+              const Icon(Icons.close_rounded, color: Colors.white, size: 16),
           ]),
         ),
       ),

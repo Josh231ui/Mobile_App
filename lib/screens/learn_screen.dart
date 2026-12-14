@@ -4,7 +4,6 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'lesson_screen.dart';
-import 'practice_screen.dart';
 
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
@@ -12,7 +11,6 @@ class LearnScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final focus = s.focusLesson;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
@@ -81,13 +79,6 @@ class LearnScreen extends StatelessWidget {
             ),
           ),
         ),
-        if (focus != null) ...[
-          const SizedBox(height: 14),
-          Reveal(
-            index: 1,
-            child: _AdaptivePickCard(state: s, lesson: focus),
-          ),
-        ],
         const SizedBox(height: 14),
         PageHeader(
           l10n(context, 'Sessions', 'Mga Sesyon'),
@@ -269,125 +260,6 @@ class _SessionListCard extends StatelessWidget {
           ),
         ]),
       ),
-    );
-  }
-}
-
-/// Personalized session pick from the on-device adaptive model.
-///
-/// The recommendation comes from [AppState.focusLesson], which replays the
-/// learner's attempt history through the engine in
-/// `services/adaptive_engine.dart`.
-class _AdaptivePickCard extends StatelessWidget {
-  final AppState state;
-  final Lesson lesson;
-  const _AdaptivePickCard({required this.state, required this.lesson});
-
-  @override
-  Widget build(BuildContext context) {
-    final tagalog = state.tagalog;
-    final hasEvidence = state.attemptsOf(lesson.id) > 0;
-    final mastery = state.masteryOf(lesson.id);
-    final color = lesson.color;
-
-    return AppCard(
-      color: color.withValues(alpha: .10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: Colors.white, size: 21),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                l10n(context, 'Recommended for you',
-                    'Inirerekomenda para sa iyo'),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
-              ),
-              Text(
-                hasEvidence
-                    ? l10n(context, 'Adaptive pick from your answers',
-                        'Adaptibong pili mula sa iyong mga sagot')
-                    : l10n(
-                        context, 'A good place to start', 'Magandang simula'),
-                style: TextStyle(fontSize: 11, color: subText(context)),
-              ),
-            ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'ML',
-              style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .5),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        Text(
-          '${l10n(context, 'Session', 'Sesyon')} ${lesson.id}: '
-          '${lesson.titleFor(tagalog)}',
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-        ),
-        if (hasEvidence) ...[
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: AnimatedBar(value: mastery, color: color, height: 8),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${(mastery * 100).round()}%',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-          ]),
-        ],
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: BigButton(
-              l10n(context, 'START', 'SIMULAN'),
-              icon: Icons.play_arrow_rounded,
-              color: color,
-              onTap: () => go(context, LessonScreen(lesson: lesson)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () =>
-                  go(context, PracticeScreen(sessionId: lesson.id)),
-              icon: const Icon(Icons.edit_note_rounded, size: 18),
-              label: Text(l10n(context, 'PRACTICE', 'PAGSASANAY')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: color,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                side: BorderSide(color: color.withValues(alpha: .55)),
-              ),
-            ),
-          ),
-        ]),
-      ]),
     );
   }
 }

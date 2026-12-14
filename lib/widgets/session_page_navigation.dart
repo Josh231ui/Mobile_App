@@ -65,7 +65,13 @@ class SessionPageNavigationBar extends StatelessWidget {
       case SessionPage.challenge:
         destination = sessionId == 8
             ? const SessionEightChallengeScreen()
-            : sessionId == 1 || sessionId == 2 || sessionId == 7
+            : sessionId == 1 ||
+                    sessionId == 2 ||
+                    sessionId == 3 ||
+                    sessionId == 4 ||
+                    sessionId == 5 ||
+                    sessionId == 6 ||
+                    sessionId == 7
                 ? SessionChallengeScreen(sessionId: sessionId)
                 : IndividualChallengeScreen(
                     sessionId: sessionId, stageTitle: 'Challenge');

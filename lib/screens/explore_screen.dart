@@ -22,13 +22,13 @@ class _ExploreScreenState extends State<ExploreScreen>
   late final AnimationController _c;
 
   static final _situations = <_Situation>[
-    _Situation(
-        'City Road', 'Daan sa Lungsod', Icons.directions_car, C.blue, _SceneKind.city),
-    _Situation(
-        'Highway', 'Pantalan', Icons.route, C.green, _SceneKind.highway),
+    _Situation('City Road', 'Daan sa Lungsod', Icons.directions_car, C.blue,
+        _SceneKind.city),
+    _Situation('Highway', 'Pantalan', Icons.route, C.green, _SceneKind.highway),
     _Situation('Bus Stop', 'Bahay-Bahay ng Bus', Icons.directions_bus, C.orange,
         _SceneKind.busStop),
-    _Situation('Airport', 'Paliparan', Icons.flight, C.purple, _SceneKind.airport),
+    _Situation(
+        'Airport', 'Paliparan', Icons.flight, C.purple, _SceneKind.airport),
     _Situation('Bicycle Lane', 'Landasang Bisikleta', Icons.directions_bike,
         C.teal, _SceneKind.bikeLane),
   ];
@@ -36,7 +36,8 @@ class _ExploreScreenState extends State<ExploreScreen>
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 40))
+    _c = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 40))
       ..repeat();
   }
 
@@ -71,12 +72,13 @@ class _ExploreScreenState extends State<ExploreScreen>
           Reveal(
               child: PageHeader(
             l10n(context, 'Explore', 'Mag-explore'),
-            subtitle: l10n(
-                context, 'Real-Life Motion Simulator', 'Simulador ng Galaw sa Tunay na Buhay'),
+            subtitle: l10n(context, 'Real-Life Motion Simulator',
+                'Simulador ng Galaw sa Tunay na Buhay'),
           )),
           const SizedBox(height: 8),
           Text(l10n(context, 'Choose a situation:', 'Pumili ng sitwasyon:'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              style:
+                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           const SizedBox(height: 8),
           SizedBox(
             height: 78,
@@ -104,18 +106,18 @@ class _ExploreScreenState extends State<ExploreScreen>
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                      Icon(s.icon,
-                          color: active ? s.color : subText(context),
-                          size: 28),
-                      const SizedBox(height: 4),
-                      Text(s.title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: active ? s.color : subText(context),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                          )),
-                    ]),
+                          Icon(s.icon,
+                              color: active ? s.color : subText(context),
+                              size: 28),
+                          const SizedBox(height: 4),
+                          Text(s.title,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: active ? s.color : subText(context),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              )),
+                        ]),
                   ),
                 );
               },
@@ -149,59 +151,65 @@ class _ExploreScreenState extends State<ExploreScreen>
             _Readout('Speed', '${_speed.toStringAsFixed(0)} m/s', C.blue,
                 Icons.speed),
             const SizedBox(width: 10),
-            _Readout('Velocity',
-                '${_speed.toStringAsFixed(0)} m/s east', C.green,
-                Icons.navigation),
+            _Readout('Velocity', '${_speed.toStringAsFixed(0)} m/s east',
+                C.green, Icons.navigation),
             const SizedBox(width: 10),
-            _Readout('Acceleration',
-                _speed > 0 ? '2 m/s²' : '0 m/s²', C.orange,
+            _Readout('Acceleration', _speed > 0 ? '2 m/s²' : '0 m/s²', C.orange,
                 Icons.show_chart),
           ]),
           const SizedBox(height: 12),
           // ---- action buttons ----
           Row(children: [
             Expanded(
-                child: _Action('ACCELERATE', C.green, Icons.arrow_upward,
-                    _accelerate)),
+                child: _Action(
+                    'ACCELERATE', C.green, Icons.arrow_upward, _accelerate)),
             const SizedBox(width: 8),
             Expanded(
                 child: _Action('BRAKE', C.red, Icons.arrow_downward, _brake)),
             const SizedBox(width: 8),
-            Expanded(child: _Action('TURN LEFT', C.blue,
-                Icons.arrow_back_rounded, _turnLeft)),
+            Expanded(
+                child: _Action(
+                    'TURN LEFT', C.blue, Icons.arrow_back_rounded, _turnLeft)),
             const SizedBox(width: 8),
-            Expanded(child: _Action('TURN RIGHT', C.orange,
-                Icons.arrow_forward_rounded, _turnRight)),
+            Expanded(
+                child: _Action('TURN RIGHT', C.orange,
+                    Icons.arrow_forward_rounded, _turnRight)),
           ]),
           const SizedBox(height: 16),
-          Reveal(child: PageHeader(l10n(context, 'Explore and Answer', 'Magsagawa at Sumagot'),
-              subtitle: l10n(context, 'What happens in each situation?',
-                  'Anong mangyayari sa bawat sitwasyon?'))),
+          Reveal(
+              child: PageHeader(
+                  l10n(context, 'Explore and Answer', 'Magsagawa at Sumagot'),
+                  subtitle: l10n(context, 'What happens in each situation?',
+                      'Anong mangyayari sa bawat sitwasyon?'))),
           const SizedBox(height: 8),
-          ...List.generate(4, (i) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Reveal(
-              index: i,
-              child: AppCard(
-                padding: const EdgeInsets.all(12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  CircleAvatar(
-                      radius: 12,
-                      backgroundColor: C.blue,
-                      child: Text('${i + 1}',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold))),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(_questions[i],
-                          style: const TextStyle(fontSize: 14, height: 1.4))),
-                ]),
-              ),
-            ),
-          )),
+          ...List.generate(
+              4,
+              (i) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Reveal(
+                      index: i,
+                      child: AppCard(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: C.blue,
+                                  child: Text('${i + 1}',
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold))),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                  child: Text(_questions[i],
+                                      style: const TextStyle(
+                                          fontSize: 14, height: 1.4))),
+                            ]),
+                      ),
+                    ),
+                  )),
         ],
       ),
     );
@@ -247,13 +255,12 @@ class _Readout extends StatelessWidget {
             const SizedBox(width: 6),
             Text(label,
                 style: TextStyle(
-                    color: color,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800)),
+                    color: color, fontSize: 10, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 4),
           Text(value,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
         ]),
       ),
     );
@@ -276,14 +283,14 @@ class _Action extends StatelessWidget {
           backgroundColor: color,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         onPressed: onTap,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 20),
           const SizedBox(width: 6),
-          Text(label,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         ]),
       ),
     );
@@ -391,8 +398,7 @@ class _RoadPainter extends CustomPainter {
             canvas.drawLine(
               Offset(dx1.clamp(w / 2 - halfW, w / 2 + halfW), y),
               Offset(dx2.clamp(w / 2 - halfW, w / 2 + halfW), y),
-              line
-                ..strokeWidth = _lerp(2, 6, t),
+              line..strokeWidth = _lerp(2, 6, t),
             );
           }
           xpos += segLen;
@@ -422,13 +428,11 @@ class _RoadPainter extends CustomPainter {
 
   // ---------------- Session-2 style road: east, then bend north ----------------
 
-  void _drawBikeTurnRoad(
-      Canvas canvas, double w, double h, double scroll) {
+  void _drawBikeTurnRoad(Canvas canvas, double w, double h, double scroll) {
     final roadPath = Path()
       ..moveTo(-w * .05, h * .75)
       ..lineTo(w * .50, h * .75)
-      ..cubicTo(
-          w * .72, h * .75, w * .80, h * .58, w * .80, h * .42)
+      ..cubicTo(w * .72, h * .75, w * .80, h * .58, w * .80, h * .42)
       ..lineTo(w * .80, -h * .06);
 
     // Cream road edge (same palette as the Session 2 lesson cards).
@@ -499,7 +503,8 @@ class _RoadPainter extends CustomPainter {
       final y = h * (0.09 + i * 0.07);
       canvas.drawOval(Rect.fromLTWH(x, y, w * 0.13, h * 0.06), cloud);
       canvas.drawOval(
-          Rect.fromLTWH(x + w * 0.05, y - h * 0.015, w * 0.11, h * 0.05), cloud);
+          Rect.fromLTWH(x + w * 0.05, y - h * 0.015, w * 0.11, h * 0.05),
+          cloud);
     }
   }
 
@@ -592,8 +597,7 @@ class _RoadPainter extends CustomPainter {
       final x = w * xs[i];
       final bw = w * 0.10;
       final bh = (horizon) * heights[i]; // height measured upward from horizon
-      canvas.drawRect(
-          Rect.fromLTWH(x, horizon - bh, bw, bh), building);
+      canvas.drawRect(Rect.fromLTWH(x, horizon - bh, bw, bh), building);
       // Windows grid
       final cols = (bw / 7).floor();
       final rows = (bh / 11).floor();
@@ -602,8 +606,7 @@ class _RoadPainter extends CustomPainter {
           final wx = x + 3 + rx * 7;
           final wy = horizon - bh + 4 + ry * 11;
           if (wx + 4 < x + bw && wy + 4 < horizon) {
-            canvas.drawRect(
-                Rect.fromLTWH(wx, wy, 4, 4),
+            canvas.drawRect(Rect.fromLTWH(wx, wy, 4, 4),
                 (rx + ry) % 3 == 0 ? windowOn : windowOff);
           }
         }
@@ -611,7 +614,8 @@ class _RoadPainter extends CustomPainter {
     }
   }
 
-  void _drawHighwayBackground(Canvas canvas, double w, double h, double horizon) {
+  void _drawHighwayBackground(
+      Canvas canvas, double w, double h, double horizon) {
     final mountain = Paint()..color = const Color(0xFF78909C);
     final mountainFar = Paint()..color = const Color(0xFF90A4AE);
     final sign = Paint()..color = const Color(0xFF2E7D32);
@@ -622,8 +626,10 @@ class _RoadPainter extends CustomPainter {
     for (var i = 0; i <= 6; i++) {
       final x = w * i / 6;
       final y = horizon - math.sin(i * 1.9) * h * 0.14;
-      if (i == 0) mpath.moveTo(x, y);
-      else mpath.lineTo(x, y);
+      if (i == 0)
+        mpath.moveTo(x, y);
+      else
+        mpath.lineTo(x, y);
     }
     mpath.lineTo(w, horizon);
     mpath.close();
@@ -635,8 +641,10 @@ class _RoadPainter extends CustomPainter {
     for (var i = 0; i <= 5; i++) {
       final x = w * i / 5;
       final y = horizon - math.sin(i * 2.3 + 1) * h * 0.09;
-      if (i == 0) mpath2.moveTo(x, y);
-      else mpath2.lineTo(x, y);
+      if (i == 0)
+        mpath2.moveTo(x, y);
+      else
+        mpath2.lineTo(x, y);
     }
     mpath2.lineTo(w, horizon);
     mpath2.close();
@@ -662,7 +670,8 @@ class _RoadPainter extends CustomPainter {
         white);
   }
 
-  void _drawBusStopBackground(Canvas canvas, double w, double h, double horizon) {
+  void _drawBusStopBackground(
+      Canvas canvas, double w, double h, double horizon) {
     final shelter = Paint()..color = const Color(0xFF455A64);
     final glass = Paint()..color = Colors.white.withValues(alpha: 0.75);
     final building = Paint()..color = const Color(0xFF546E7A);
@@ -676,8 +685,8 @@ class _RoadPainter extends CustomPainter {
         RRect.fromLTRBR(sx, horizon - sh, sx + sw, horizon, Radius.circular(8)),
         shelter);
     canvas.drawRRect(
-        RRect.fromLTRBR(
-            sx + 4, horizon - sh + 4, sx + sw - 4, horizon - 4, Radius.circular(6)),
+        RRect.fromLTRBR(sx + 4, horizon - sh + 4, sx + sw - 4, horizon - 4,
+            Radius.circular(6)),
         glass);
 
     // Bench inside shelter
@@ -686,12 +695,15 @@ class _RoadPainter extends CustomPainter {
 
     // Distant buildings behind
     canvas.drawRect(
-        Rect.fromLTWH(w * 0.55, horizon - h * 0.06, w * 0.30, h * 0.06), building);
+        Rect.fromLTWH(w * 0.55, horizon - h * 0.06, w * 0.30, h * 0.06),
+        building);
     canvas.drawRect(
-        Rect.fromLTWH(w * 0.86, horizon - h * 0.045, w * 0.12, h * 0.045), building);
+        Rect.fromLTWH(w * 0.86, horizon - h * 0.045, w * 0.12, h * 0.045),
+        building);
   }
 
-  void _drawAirportBackground(Canvas canvas, double w, double h, double horizon) {
+  void _drawAirportBackground(
+      Canvas canvas, double w, double h, double horizon) {
     final terminal = Paint()..color = const Color(0xFF78909C);
     final tower = Paint()..color = const Color(0xFF546E7A);
     final glass = Paint()..color = Colors.white.withValues(alpha: 0.7);
@@ -706,7 +718,8 @@ class _RoadPainter extends CustomPainter {
     // Terminal windows
     for (var i = 0; i < 7; i++) {
       canvas.drawRect(
-          Rect.fromLTWH(tx + 12 + i * 0.075 * w, horizon - th + 8, w * 0.025, h * 0.02),
+          Rect.fromLTWH(
+              tx + 12 + i * 0.075 * w, horizon - th + 8, w * 0.025, h * 0.02),
           glass);
     }
 
@@ -718,11 +731,13 @@ class _RoadPainter extends CustomPainter {
         RRect.fromLTRBR(cx, horizon - ch, cx + cw, horizon, Radius.circular(4)),
         tower);
     canvas.drawRect(
-        Rect.fromLTWH(cx - cw * 0.25, horizon - ch + ch * 0.55, cw * 1.5, h * 0.025),
+        Rect.fromLTWH(
+            cx - cw * 0.25, horizon - ch + ch * 0.55, cw * 1.5, h * 0.025),
         glass);
   }
 
-  void _drawBikeLaneBackground(Canvas canvas, double w, double h, double horizon) {
+  void _drawBikeLaneBackground(
+      Canvas canvas, double w, double h, double horizon) {
     final tree = Paint()..color = const Color(0xFF2E7D32);
     final leaf = Paint()..color = const Color(0xFF4CAF50);
     final flower = Paint()..color = const Color(0xFFFF4081);
@@ -733,10 +748,10 @@ class _RoadPainter extends CustomPainter {
       final scale = 0.75 + (i % 3) * 0.12;
       final trunkH = h * 0.055 * scale;
       // trunk
-      canvas.drawRect(
-          Rect.fromLTWH(x - 2, horizon - trunkH, 4, trunkH), tree);
+      canvas.drawRect(Rect.fromLTWH(x - 2, horizon - trunkH, 4, trunkH), tree);
       // leafy top (above horizon into sky)
-      canvas.drawCircle(Offset(x, horizon - trunkH - 2), h * 0.055 * scale, leaf);
+      canvas.drawCircle(
+          Offset(x, horizon - trunkH - 2), h * 0.055 * scale, leaf);
     }
 
     // Flowers along the horizon line
@@ -748,9 +763,8 @@ class _RoadPainter extends CustomPainter {
 
   // ---------------- roadside scenery (on top of road) ----------------
 
-  void _drawRoadside(
-      Canvas canvas, double w, double h, double horizon, _SceneKind k,
-      double scroll) {
+  void _drawRoadside(Canvas canvas, double w, double h, double horizon,
+      _SceneKind k, double scroll) {
     switch (k) {
       case _SceneKind.city:
         // Street lamps along both sides of the road
@@ -761,7 +775,8 @@ class _RoadPainter extends CustomPainter {
           final x = w * 0.02 + (w * 0.92 * t) % (w * 0.92);
           if (x < w * 0.38 || x > w * 0.62) {
             final y = _lerp(horizon, h, t);
-            canvas.drawLine(Offset(x, h), Offset(x, y - 10), lamp..strokeWidth = 2.5);
+            canvas.drawLine(
+                Offset(x, h), Offset(x, y - 10), lamp..strokeWidth = 2.5);
             canvas.drawCircle(Offset(x, y - 12), 7, glow);
           }
         }
@@ -773,8 +788,7 @@ class _RoadPainter extends CustomPainter {
           final t = ((i / 7) + scroll * 0.25) % 1.0;
           final edgeX = i % 2 == 0 ? w * 0.38 : w * 0.62;
           final y = _lerp(horizon, h, t);
-          canvas.drawRect(
-              Rect.fromLTWH(edgeX - 2, y - 14, 4, 14), post);
+          canvas.drawRect(Rect.fromLTWH(edgeX - 2, y - 14, 4, 14), post);
           // guardrail beam
           if (i > 0) {
             final pt = ((i - 1) / 7 + scroll * 0.25) % 1.0;
@@ -788,7 +802,9 @@ class _RoadPainter extends CustomPainter {
         break;
       case _SceneKind.busStop:
         // Sidewalk texture along edges
-        final walk = Paint()..color = const Color(0xFF9E9E9E)..strokeWidth = 1.5;
+        final walk = Paint()
+          ..color = const Color(0xFF9E9E9E)
+          ..strokeWidth = 1.5;
         for (var i = 0; i < w ~/ 18; i++) {
           final x = i * 18.0;
           canvas.drawLine(Offset(x, h), Offset(x + 9, h), walk);
@@ -815,8 +831,10 @@ class _RoadPainter extends CustomPainter {
           for (final dx in [w * 0.07, w * 0.21, w * 0.94]) {
             final scale = y == h * 0.50 ? 1.0 : 0.85;
             final trunkH = h * 0.055 * scale;
-            canvas.drawRect(Rect.fromLTWH(dx - 2, y - trunkH, 4, trunkH), trunk);
-            canvas.drawCircle(Offset(dx, y - trunkH - 2), h * 0.05 * scale, leaf);
+            canvas.drawRect(
+                Rect.fromLTWH(dx - 2, y - trunkH, 4, trunkH), trunk);
+            canvas.drawCircle(
+                Offset(dx, y - trunkH - 2), h * 0.05 * scale, leaf);
           }
         }
         // Flowers along the roadside below the horizontal road.

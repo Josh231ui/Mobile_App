@@ -14,7 +14,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final next = lessons.firstWhere(
-      (l) => !s.completed.contains(l.id) && s.isDifficultyUnlocked(l.difficulty),
+      (l) =>
+          !s.completed.contains(l.id) && s.isDifficultyUnlocked(l.difficulty),
       orElse: () => lessons.first,
     );
 
@@ -24,12 +25,15 @@ class HomeScreen extends StatelessWidget {
         Reveal(
           child: Row(children: [
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Hello, Learner! 👋',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                Text('Ready to explore acceleration?',
-                    style: TextStyle(color: subText(context))),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Hello, Learner! 👋',
+                        style: TextStyle(
+                            fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text('Ready to explore acceleration?',
+                        style: TextStyle(color: subText(context))),
+                  ]),
             ),
             IconButton(
               icon: const Icon(Icons.settings_rounded),
@@ -41,9 +45,11 @@ class HomeScreen extends StatelessWidget {
         Reveal(
           index: 1,
           child: AppCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const Text('Learning Progress', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text('Learning Progress',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
                 Text('${(s.overall * 100).round()}%',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
               ]),
@@ -63,23 +69,23 @@ class HomeScreen extends StatelessWidget {
           children: [
             Reveal(
               index: 2,
-              child: _Tile('LEARN', 'Understand acceleration', Icons.menu_book_rounded, C.sky,
-                  () => goToTab(1)),
+              child: _Tile('LEARN', 'Understand acceleration',
+                  Icons.menu_book_rounded, C.sky, () => goToTab(1)),
             ),
             Reveal(
               index: 3,
-              child: _Tile('EXPLORE', 'Experiment with motion', Icons.science_rounded, C.teal,
-                  () => goToTab(2)),
+              child: _Tile('EXPLORE', 'Experiment with motion',
+                  Icons.science_rounded, C.teal, () => goToTab(2)),
             ),
             Reveal(
               index: 4,
-              child: _Tile('CHALLENGE', 'Test your Physics skills', Icons.flag_rounded, C.orange,
-                  () => goToTab(4)),
+              child: _Tile('CHALLENGE', 'Test your Physics skills',
+                  Icons.flag_rounded, C.orange, () => goToTab(4)),
             ),
             Reveal(
               index: 5,
-              child: _Tile('PROGRESS', 'See your difficulty level', Icons.stairs_rounded,
-                  C.purple, () => goToTab(6)),
+              child: _Tile('PROGRESS', 'See your difficulty level',
+                  Icons.stairs_rounded, C.purple, () => goToTab(6)),
             ),
           ],
         ),
@@ -87,7 +93,8 @@ class HomeScreen extends StatelessWidget {
         Reveal(
           index: 6,
           child: AppCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -108,16 +115,21 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Continue Session',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text('"${next.title}"', style: TextStyle(color: subText(context))),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Continue Session',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('"${next.title}"',
+                            style: TextStyle(color: subText(context))),
+                      ]),
                 ),
               ]),
               const SizedBox(height: 12),
               BigButton('CONTINUE SESSION →',
-                  color: C.orange, onTap: () => go(context, LessonScreen(lesson: next))),
+                  color: C.orange,
+                  onTap: () => go(context, LessonScreen(lesson: next))),
             ]),
           ),
         ),
@@ -152,8 +164,11 @@ class _Tile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(title,
                   style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-              Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15)),
+              Text(sub,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11)),
             ],
           ),
         ),

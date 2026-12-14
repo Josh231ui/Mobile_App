@@ -14,6 +14,7 @@ class ResultScreen extends StatelessWidget {
   final int? sessionId;
   final String? stageTitle;
   final String? firstQuestion;
+  final List<Quiz> reviewQuestions;
 
   const ResultScreen({
     super.key,
@@ -23,19 +24,21 @@ class ResultScreen extends StatelessWidget {
     this.sessionId,
     this.stageTitle,
     this.firstQuestion,
+    this.reviewQuestions = const [],
   });
 
-  /// The weakest lesson among the ones answered wrong, using the adaptive
-  /// mastery estimate rather than just "which mistake appeared most often".
-  Lesson? _recommended(AppState s) {
+  /// The lesson that appeared most often among the missed questions.
+  Lesson? _recommended() {
     if (wrong.isEmpty) return null;
-    final ids = wrong.toSet();
-    final candidates = lessons.where((l) => ids.contains(l.id)).toList()
-      ..sort((a, b) {
-        final byMastery = s.masteryOf(a.id).compareTo(s.masteryOf(b.id));
-        return byMastery != 0 ? byMastery : a.id.compareTo(b.id);
-      });
-    return candidates.isEmpty ? null : candidates.first;
+    final counts = <int, int>{};
+    for (final id in wrong) {
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    final id = counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    for (final lesson in lessons) {
+      if (lesson.id == id) return lesson;
+    }
+    return null;
   }
 
   String _message(bool tagalog) {
@@ -73,7 +76,7 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = score / total;
     final s = AppScope.of(context);
-    final rec = _recommended(s);
+    final rec = _recommended();
 
     return Scaffold(
       body: SafeArea(
@@ -89,7 +92,7 @@ class ResultScreen extends StatelessWidget {
                 ),
                 child: Column(children: [
                   Text(l10n(context, 'Quiz Result', 'Resulta ng Pagsusulit'),
-                      style: TextStyle(
+                      style: const TextStyle(
                           color: Colors.white,
                           fontSize: 28,
                           fontWeight: FontWeight.bold)),
@@ -168,7 +171,7 @@ class ResultScreen extends StatelessWidget {
                             context,
                             'No review needed. You got every question right!',
                             'Hindi na kailangang magbalik-aral. Tama ang lahat ng sagot mo!'),
-                        style: TextStyle(fontWeight: FontWeight.w600))
+                        style: const TextStyle(fontWeight: FontWeight.w600))
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -189,9 +192,63 @@ class ResultScreen extends StatelessWidget {
                           ]),
               ),
             ),
+            if (reviewQuestions.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Reveal(
+                index: 3,
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n(context, 'Review incorrect answers',
+                            'Balikan ang mga maling sagot'),
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final question in reviewQuestions)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 9),
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: C.red.withValues(alpha: .08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                question.questionFor(s.tagalog),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                l10n(context, 'Correct answer: ',
+                                        'Tamang sagot: ') +
+                                    question
+                                        .optionsFor(s.tagalog)[question.answer],
+                                style: const TextStyle(
+                                    color: C.green,
+                                    fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(question.whyFor(s.tagalog),
+                                  style: TextStyle(
+                                      color: subText(context), height: 1.3)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Reveal(
-              index: 3,
+              index: 4,
               child: Row(children: [
                 Expanded(
                   child: BigButton(l10n(context, 'TRY AGAIN', 'SUBUKAN MULI'),
@@ -213,7 +270,7 @@ class ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Reveal(
-              index: 4,
+              index: 5,
               child: OutlinedButton(
                 onPressed: () =>
                     Navigator.of(context).popUntil((r) => r.isFirst),
@@ -231,7 +288,7 @@ class ResultScreen extends StatelessWidget {
                         sessionId != null && stageTitle == 'Quiz'
                             ? 'TAPUSIN ANG SESYON'
                             : 'BUMALIK SA PANGUNAHING PAHINA'),
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
           ],

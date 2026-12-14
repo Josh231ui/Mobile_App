@@ -8,12 +8,15 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/session_page_navigation.dart';
+import 'choose_the_lane_challenge_screen.dart';
 import 'individual_challenge_screen.dart';
+import 'sort_the_motion_challenge_screen.dart';
 import 'direction_dash_challenge_screen.dart';
 import 'formula_master_challenge_screen.dart';
 import 'graph_builder_challenge_screen.dart';
 import 'net_force_challenge_screen.dart';
 import 'result_screen.dart';
+import 'settings_screen.dart';
 import 'teacher_challenge_play_screen.dart';
 
 /// Session 1 uses the three-level Acceleration Rush challenge; other sessions
@@ -29,6 +32,7 @@ class SessionChallengeScreen extends StatefulWidget {
 
 class _SessionChallengeDispatchState extends State<SessionChallengeScreen> {
   Widget? _replacement;
+  bool _sessionTwoLevelTwo = false;
 
   @override
   void initState() {
@@ -54,22 +58,26 @@ class _SessionChallengeDispatchState extends State<SessionChallengeScreen> {
     return _builtIn();
   }
 
-  Widget _builtIn() => widget.sessionId == 1
-      ? const AccelerationRushScreen()
-      : widget.sessionId == 2
-          ? const SessionTwoQuizScreen()
-          : widget.sessionId == 3
-              ? const NetForceChallengeScreen()
-              : widget.sessionId == 4
-                  ? const FormulaMasterChallengeScreen()
-                  : widget.sessionId == 5
-                      ? const DirectionDashChallengeScreen()
-                      : widget.sessionId == 6
-                          ? const SessionSixGraphBuilderScreen()
-                          : widget.sessionId == 7
-                              ? const TrafficMissionChallengeScreen()
-                              : _SessionQuizChallengeScreen(
-                                  sessionId: widget.sessionId);
+  Widget _builtIn() {
+    if (widget.sessionId == 1) return const AccelerationRushScreen();
+    if (widget.sessionId == 2) {
+      if (_sessionTwoLevelTwo) {
+        return const SortTheMotionChallengeScreen(startAtLevelTwo: true);
+      }
+      return ChooseTheLaneChallengeScreen(
+        onNextLevel: () {
+          if (!mounted) return;
+          setState(() => _sessionTwoLevelTwo = true);
+        },
+      );
+    }
+    if (widget.sessionId == 3) return const NetForceChallengeScreen();
+    if (widget.sessionId == 4) return const FormulaMasterChallengeScreen();
+    if (widget.sessionId == 5) return const DirectionDashChallengeScreen();
+    if (widget.sessionId == 6) return const SessionSixGraphBuilderScreen();
+    if (widget.sessionId == 7) return const TrafficMissionChallengeScreen();
+    return _SessionQuizChallengeScreen(sessionId: widget.sessionId);
+  }
 }
 
 class _AccelerationMission {
@@ -180,7 +188,14 @@ class _SessionEightChallengeScreenState
     return Scaffold(
       backgroundColor: _started ? null : const Color(0xFF063F9B),
       appBar: AppBar(
-        actions: const [SessionHomeButton()],
+        actions: [
+          IconButton(
+            onPressed: _showHowToPlay,
+            icon: const Icon(Icons.help_outline_rounded),
+            tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+          ),
+          const SessionHomeButton(),
+        ],
         title: Text(l10n(context, 'Session 8 · Challenge', 'Sesyon 8 · Hamon')),
       ),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -189,7 +204,7 @@ class _SessionEightChallengeScreenState
           enabled: allComplete,
           onTap: () => go(
             context,
-            IndividualChallengeScreen(sessionId: 8, stageTitle: 'Quiz'),
+            const IndividualChallengeScreen(sessionId: 8, stageTitle: 'Quiz'),
           ),
         ),
         const SessionPageNavigationBar(
@@ -201,6 +216,34 @@ class _SessionEightChallengeScreenState
           ? Container(
               color: const Color(0xFF063F9B), child: _introBody(context))
           : _missionBody(context, allComplete),
+    );
+  }
+
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'AccelLab Mission · How to Play',
+          'Misyong AccelLab · Paano Laruin'),
+      steps: [
+        l10n(
+            context,
+            'One mission appears at a time. Read the scenario carefully.',
+            'Isang misyon ang lumilitaw nang sabay-sabay. Basahin nang mabuti ang sitwasyon.'),
+        l10n(context, 'Choose the correct answer from the given options.',
+            'Piliin ang tamang sagot mula sa mga opsyon.'),
+        l10n(
+            context,
+            'A correct answer completes the mission and unlocks the next one.',
+            'Ang tamang sagot ay nagtatapos sa misyon at nagbubukas ng susunod.'),
+        l10n(
+            context,
+            'Your progress saves automatically. Finish all missions to unlock the quiz.',
+            'Awtomatikong nase-save ang progreso. Tapusin ang lahat ng misyon upang mabuksan ang quiz.'),
+      ],
+      example: l10n(
+          context,
+          'Tip: use the acceleration formula, graph clues, and the direction of motion to choose your answer.',
+          'Tip: gamitin ang formula ng akselerasyon, graph, at direksyon ng paggalaw upang pumili ng sagot.'),
     );
   }
 
@@ -218,6 +261,7 @@ class _SessionEightChallengeScreenState
               'Isang misyon ang lumilitaw nang sabay-sabay — Misyon 1 muna, pagkatapos Misyon 2, at iba pa. Sagutin nang tama upang makapagpatuloy. Mananatili ang iyong progreso.'),
           startLabel: l10n(context, 'START CHALLENGE!', 'SIMULAN ANG HAMON!'),
           onStart: () => setState(() => _started = true),
+          onHowToPlay: _showHowToPlay,
           stats: [
             l10n(context, '${_sessionEightMissions.length} MISSIONS',
                 '${_sessionEightMissions.length} NA MISYON'),
@@ -523,12 +567,12 @@ class _SessionEightChallengeScreenState
           final illustration = switch (index) {
             0 => Transform.translate(
                 offset: Offset(math.sin(phase) * 4, 0),
-                child: VehicleWidget(
+                child: const VehicleWidget(
                     type: VehicleType.car, width: 104, color: C.red),
               ),
             1 => Transform.translate(
                 offset: Offset(math.sin(phase) * 4, 0),
-                child: VehicleWidget(
+                child: const VehicleWidget(
                     type: VehicleType.car, width: 104, color: C.blue),
               ),
             2 => SizedBox(
@@ -628,63 +672,125 @@ class _MissionGraphPainter extends CustomPainter {
 }
 
 class _TrafficMission {
+  final String title;
+  final String titleTl;
   final String situation;
   final String situationTl;
   final String correctAction;
-  final String explanation;
-  final String explanationTl;
+  final String actionLabel;
+  final String actionLabelTl;
+  final int correctChoice;
+  final String feedback;
+  final String feedbackTl;
+  final double startSpeed;
+  final double endSpeed;
   final IconData icon;
+
   const _TrafficMission({
+    required this.title,
+    required this.titleTl,
     required this.situation,
     required this.situationTl,
     required this.correctAction,
-    required this.explanation,
-    required this.explanationTl,
+    required this.actionLabel,
+    required this.actionLabelTl,
+    required this.correctChoice,
+    required this.feedback,
+    required this.feedbackTl,
+    required this.startSpeed,
+    required this.endSpeed,
     required this.icon,
   });
 }
 
 const _trafficMissions = <_TrafficMission>[
   _TrafficMission(
-    situation: 'The traffic light turns RED. What should you do?',
-    situationTl: 'NAGPULA ang ilaw-trapiko. Ano ang dapat mong gawin?',
+    title: 'Mission 1: Red Traffic Light',
+    titleTl: 'Misyon 1: Pulang Ilaw-Trapiko',
+    situation:
+        'The car slows down from 20 m/s to 0 m/s while moving in the same direction until it stops.',
+    situationTl:
+        'Bumabagal ang sasakyan mula 20 m/s hanggang 0 m/s habang tumatakbo sa parehong direksyon hanggang sa huminto.',
     correctAction: 'brake',
-    explanation: 'Correct! Brake and stop at the red light.',
-    explanationTl: 'Tama! Magpreno at huminto sa pulang ilaw.',
+    actionLabel: 'Brake',
+    actionLabelTl: 'Preno',
+    correctChoice: 0,
+    feedback:
+        "The car's speed decreases without changing its direction of travel.",
+    feedbackTl:
+        'Bumababa ang bilis ng sasakyan nang hindi nagbabago ang direksyon ng pagtakbo.',
+    startSpeed: 20,
+    endSpeed: 0,
     icon: Icons.traffic_rounded,
   ),
   _TrafficMission(
-    situation: 'The road is clear. Increase your speed.',
-    situationTl: 'Maluwag ang kalsada. Bilisan ang takbo.',
+    title: 'Mission 2: Clear Road',
+    titleTl: 'Misyon 2: Maluwag na Kalsada',
+    situation:
+        'The car increases its speed from 10 m/s to 30 m/s while moving straight ahead.',
+    situationTl:
+        'Bumibilis ang sasakyan mula 10 m/s hanggang 30 m/s habang dumiretso.',
     correctAction: 'accelerate',
-    explanation: 'Correct! The clear road is safe for accelerating.',
-    explanationTl: 'Tama! Ligtas bumilis dahil maluwag ang kalsada.',
+    actionLabel: 'Accelerate',
+    actionLabelTl: 'Bumilis',
+    correctChoice: 0,
+    feedback: "The car's speed increases while its direction remains the same.",
+    feedbackTl:
+        'Tumataas ang bilis ng sasakyan habang nananatili ang direksyon.',
+    startSpeed: 10,
+    endSpeed: 30,
     icon: Icons.add_road_rounded,
   ),
   _TrafficMission(
-    situation: 'Turn left at the corner. Watch for pedestrians.',
-    situationTl: 'Kumaliwa sa kanto. Mag-ingat sa mga tumatawid.',
+    title: 'Mission 3: Left Turn',
+    titleTl: 'Misyon 3: Kaliwang Liko',
+    situation: 'The car turns left while maintaining a speed of 10 m/s.',
+    situationTl:
+        'Kumakaliwa ang sasakyan habang pinapanatili ang bilis na 10 m/s.',
     correctAction: 'left',
-    explanation:
-        'Correct! Turning left changes the vehicle’s direction and velocity.',
-    explanationTl:
-        'Tama! Binabago ng pagliko sa kaliwa ang direksyon at velocity.',
+    actionLabel: 'Turn Left',
+    actionLabelTl: 'Kumaliwa',
+    correctChoice: 1,
+    feedback:
+        "The car's direction changes even though its speed remains constant.",
+    feedbackTl: 'Nagbabago ang direksyon ng sasakyan kahit pareho ang bilis.',
+    startSpeed: 10,
+    endSpeed: 10,
     icon: Icons.turn_left_rounded,
   ),
   _TrafficMission(
-    situation: 'A bus ahead is slowing down. What should you do?',
-    situationTl: 'Bumabagal ang bus sa unahan. Ano ang dapat mong gawin?',
+    title: 'Mission 4: Bus Ahead',
+    titleTl: 'Misyon 4: May Bus sa Unahan',
+    situation:
+        'The car slows down from 30 m/s to 10 m/s to maintain a safe distance from the bus.',
+    situationTl:
+        'Bumabagal ang sasakyan mula 30 m/s hanggang 10 m/s upang mapanatili ang ligtas na distansya mula sa bus.',
     correctAction: 'brake',
-    explanation: 'Correct! Brake to slow down safely behind the bus.',
-    explanationTl: 'Tama! Magpreno upang ligtas na bumagal sa likod ng bus.',
+    actionLabel: 'Brake',
+    actionLabelTl: 'Preno',
+    correctChoice: 0,
+    feedback: "The car's speed decreases while its direction remains the same.",
+    feedbackTl:
+        'Bumababa ang bilis ng sasakyan habang nananatili ang direksyon.',
+    startSpeed: 30,
+    endSpeed: 10,
     icon: Icons.directions_bus_rounded,
   ),
   _TrafficMission(
-    situation: 'There is an obstacle in the road. What should you do?',
-    situationTl: 'May harang sa kalsada. Ano ang dapat mong gawin?',
-    correctAction: 'brake',
-    explanation: 'Correct! Brake to avoid the obstacle safely.',
-    explanationTl: 'Tama! Magpreno upang ligtas na maiwasan ang harang.',
+    title: 'Mission 5: Obstacle Ahead',
+    titleTl: 'Misyon 5: May Harang sa Unahan',
+    situation:
+        'The car slows down from 20 m/s to 10 m/s and turns right to safely avoid the obstacle.',
+    situationTl:
+        'Bumabagal ang sasakyan mula 20 m/s hanggang 10 m/s at kumanan upang ligtas na maiwasan ang harang.',
+    correctAction: 'brakeRight',
+    actionLabel: 'Brake + Turn Right',
+    actionLabelTl: 'Preno + Kumanan',
+    correctChoice: 2,
+    feedback: 'The car changes both its speed and direction.',
+    feedbackTl: 'Nagbabago ang bilis at direksyon ng sasakyan.',
+    startSpeed: 20,
+    endSpeed: 10,
     icon: Icons.warning_rounded,
   ),
 ];
@@ -699,166 +805,231 @@ class TrafficMissionChallengeScreen extends StatefulWidget {
 
 class _TrafficMissionChallengeScreenState
     extends State<TrafficMissionChallengeScreen> {
-  Timer? _timer;
-  Timer? _feedbackTimer;
-  int _secondsLeft = 60;
-  int _lives = 3;
-  int _score = 0;
   int _missionIndex = 0;
-  int _correctCount = 0;
-  double _speed = 20;
+  int _firstTryCorrect = 0;
+  int _retryCount = 0;
+  double _speed = _trafficMissions.first.startSpeed;
   double _lanePosition = 0;
-  String _direction = 'east';
-  String? _feedback;
-  bool? _feedbackIsCorrect;
+  String _direction = 'north';
   bool _finished = false;
-  bool _won = false;
   bool _intro = true;
+  bool _busy = false;
+  bool _missionHadRetry = false;
 
   void _exitIntro() {
     AppScope.of(context).click();
     setState(() => _intro = false);
-    _startClock();
-  }
-
-  void _startClock() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _finished) return;
-      if (_secondsLeft <= 1) {
-        setState(() => _secondsLeft = 0);
-        _finish(false);
-      } else {
-        setState(() => _secondsLeft--);
-      }
-    });
   }
 
   _TrafficMission get _mission => _trafficMissions[_missionIndex];
-  int get _level => _missionIndex < 2
-      ? 1
-      : _missionIndex < 4
-          ? 2
-          : 3;
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _feedbackTimer?.cancel();
-    super.dispose();
-  }
-
-  void _act(String action) {
-    if (_finished || _feedback != null) return;
+  Future<void> _act(String action) async {
+    if (_finished || _busy) return;
     AppScope.of(context).click();
-    setState(() {
-      switch (action) {
-        case 'accelerate':
-          _speed += 5;
-          break;
-        case 'brake':
-          _speed = (_speed - 8).clamp(0, 100).toDouble();
-          break;
-        case 'left':
-          _lanePosition = (_lanePosition - .7).clamp(-1, 1).toDouble();
-          _direction = 'west';
-          break;
-        case 'right':
-          _lanePosition = (_lanePosition + .7).clamp(-1, 1).toDouble();
-          _direction = 'east';
-          break;
-      }
 
-      final correct = action == _mission.correctAction;
-      _feedbackIsCorrect = correct;
-      if (correct) {
-        _score += 10;
-        _correctCount++;
-        _feedback = _mission.explanation;
-      } else {
-        _score = (_score - 5).clamp(0, 9999).toInt();
-        _lives--;
-        _feedback = 'Not quite. Try again: ${_mission.situation}';
-      }
+    if (action != _mission.correctAction) {
+      setState(() {
+        _busy = true;
+        _retryCount++;
+        _missionHadRetry = true;
+      });
+      await _showWrongActionDialog();
+      if (!mounted) return;
+      setState(() => _busy = false);
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _applyAction(action);
     });
 
-    if (_lives <= 0) {
-      _feedbackTimer = Timer(const Duration(milliseconds: 900), () {
-        if (mounted) _finish(false);
-      });
-    } else if (_feedbackIsCorrect == true) {
-      _feedbackTimer = Timer(const Duration(milliseconds: 950), () {
-        if (!mounted || _finished) return;
-        if (_missionIndex == _trafficMissions.length - 1) {
-          _finish(true);
-        } else {
-          setState(() {
-            _missionIndex++;
-            _lanePosition = 0;
-            _direction = 'east';
-            _feedback = null;
-            _feedbackIsCorrect = null;
-          });
-        }
-      });
-    } else {
-      _feedbackTimer = Timer(const Duration(milliseconds: 1400), () {
-        if (mounted && !_finished) {
-          setState(() {
-            _lanePosition = 0;
-            _direction = 'east';
-            _feedback = null;
-            _feedbackIsCorrect = null;
-          });
-        }
-      });
+    final completed = _missionIndex == _trafficMissions.length - 1;
+    final wrongAttempts = await showDialog<int>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) =>
+              _MotionCheckDialog(mission: _mission, isLast: completed),
+        ) ??
+        0;
+
+    if (!mounted) return;
+    final cleanRun = wrongAttempts == 0 && !_missionHadRetry;
+    setState(() {
+      _busy = false;
+      _retryCount += wrongAttempts;
+      if (cleanRun) _firstTryCorrect++;
+      if (completed) {
+        _finished = true;
+      } else {
+        _missionIndex++;
+        _speed = _mission.startSpeed;
+        _lanePosition = 0;
+        _direction = 'north';
+        _missionHadRetry = false;
+      }
+    });
+    if (completed) {
+      AppScope.of(context).recordChallenge(_firstTryCorrect,
+          total: _trafficMissions.length, sessionId: 7);
     }
   }
 
-  void _finish(bool won) {
-    if (_finished) return;
-    _timer?.cancel();
-    _feedbackTimer?.cancel();
-    AppScope.of(context).recordChallenge(_correctCount, total: 5, sessionId: 7);
-    setState(() {
-      _lanePosition = 0;
-      _direction = 'east';
-      _finished = true;
-      _won = won;
-    });
+  void _applyAction(String action) {
+    switch (action) {
+      case 'accelerate':
+      case 'brake':
+        _speed = _mission.endSpeed;
+        _direction = 'north';
+        break;
+      case 'left':
+        _speed = _mission.endSpeed;
+        _lanePosition = -.7;
+        _direction = 'west';
+        break;
+      case 'right':
+      case 'brakeRight':
+        _speed = _mission.endSpeed;
+        _lanePosition = .7;
+        _direction = 'east';
+        break;
+    }
+  }
+
+  Future<void> _showWrongActionDialog() {
+    final tagalog = AppScope.of(context).tagalog;
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: C.red, width: 3),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFFE8E5),
+                    shape: BoxShape.circle,
+                  ),
+                  child:
+                      const Icon(Icons.error_rounded, color: C.red, size: 34),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n(dialogContext, 'Not quite!', 'Hindi tama!'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: C.navy, fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n(
+                    dialogContext,
+                    'That action does not match this mission. The safest action is:',
+                    'Hindi tugma ang kilos na iyon sa misyon. Ang pinakaligtas na kilos ay:'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: C.navy, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF5FF),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: C.blue, width: 1.5),
+                ),
+                child: Text(
+                  tagalog ? _mission.actionLabelTl : _mission.actionLabel,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: C.blue, fontSize: 15, fontWeight: FontWeight.w900),
+                ),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                l10n(dialogContext, 'No lives are lost. Try again!',
+                    'Walang nawawalang buhay. Subukan muli!'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: C.navy, fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: C.red,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(
+                  l10n(dialogContext, 'TRY AGAIN', 'SUBUKAN MULI'),
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _restart() {
-    _timer?.cancel();
-    _feedbackTimer?.cancel();
     setState(() {
-      _secondsLeft = 60;
-      _lives = 3;
-      _score = 0;
       _missionIndex = 0;
-      _correctCount = 0;
-      _speed = 20;
+      _firstTryCorrect = 0;
+      _retryCount = 0;
+      _speed = _trafficMissions.first.startSpeed;
       _lanePosition = 0;
-      _direction = 'east';
-      _feedback = null;
-      _feedbackIsCorrect = null;
+      _direction = 'north';
       _finished = false;
-      _won = false;
+      _busy = false;
+      _missionHadRetry = false;
+      _intro = false;
     });
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _finished) return;
-      if (_secondsLeft <= 1) {
-        setState(() => _secondsLeft = 0);
-        _finish(false);
-      } else {
-        setState(() => _secondsLeft--);
-      }
-    });
+  }
+
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'Traffic Missions · How to Play',
+          'Mga Misyon sa Trapiko · Paano Laruin'),
+      steps: [
+        l10n(context, 'Read the mission and choose the correct driving action.',
+            'Basahin ang misyon at piliin ang tamang kilos sa pagmamaneho.'),
+        l10n(
+            context,
+            'After the car moves, a pop-up asks what changes in its motion.',
+            'Pagkatapos gumalaw ang sasakyan, may pop-up na magtatanong kung ano ang nagbago sa galaw nito.'),
+        l10n(
+            context,
+            'Answer Speed, Direction, or Both. A wrong answer gives a hint.',
+            'Sagutin ang Bilis, Direksyon, o Pareho. May pahiwatig kapag mali.'),
+        l10n(context, 'You can retry both steps — no lives are lost.',
+            'Puwede mong ulitin ang dalawang hakbang — walang buhay na mawawala.'),
+      ],
+      example: l10n(
+          context,
+          'Mission 5 needs the combined BRAKE + TURN RIGHT action.',
+          'Ang Misyon 5 ay nangangailangan ng pinagsamang PRENO + KUMANAN na kilos.'),
+    );
   }
 
   @override
@@ -867,7 +1038,14 @@ class _TrafficMissionChallengeScreenState
     if (_intro) {
       return Scaffold(
         appBar: AppBar(
-          actions: const [SessionHomeButton()],
+          actions: [
+            IconButton(
+              onPressed: _showHowToPlay,
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+            ),
+            const SessionHomeButton(),
+          ],
           title:
               Text(l10n(context, 'Session 7 · Challenge', 'Sesyon 7 · Hamon')),
         ),
@@ -888,14 +1066,15 @@ class _TrafficMissionChallengeScreenState
                     'HAMON: MGA MISYON SA TRAPIKO'),
                 description: l10n(
                     context,
-                    '5 missions — react to each traffic situation and choose the correct action. Reach the goal before the 60-second clock runs out. You have 3 lives!',
-                    '5 na misyon — tumugon sa bawat sitwasyon sa kalsada at piliin ang tamang kilos. Umabot sa layunin bago matapos ang 60 segundo. Mayroon kang 3 buhay!'),
+                    '5 missions — choose the correct driving action. Each action gives a pop-up. After the car moves, identify what changes in its motion: Speed, Direction, or Both. Retry anytime — no lives are lost!',
+                    '5 na misyon — piliin ang tamang kilos sa pagmamaneho. May pop-up sa bawat kilos. Pagkatapos gumalaw ang sasakyan, tukuyin kung ano ang nagbago sa galaw nito: Bilis, Direksyon, o Pareho. Maaaring ulitin anumang oras — walang buhay na mawawala!'),
                 startLabel: l10n(context, 'START DRIVING!', 'MAGMANEHO NGA!'),
                 onStart: _exitIntro,
+                onHowToPlay: _showHowToPlay,
                 stats: [
-                  l10n(context, '5 MISSIONS', '5 NA MISYON'),
-                  l10n(context, '60 SECONDS', '60 SEGUNDO'),
-                  l10n(context, '3 LIVES', '3 NA BUHAY'),
+                  l10n(context, '5 MISSIONS', '5 MISYON'),
+                  l10n(context, '5 POP-UPS', '5 POP-UP'),
+                  l10n(context, 'NO LIVES LOST', 'WALANG BUHAY'),
                 ],
               ),
             ]),
@@ -905,7 +1084,14 @@ class _TrafficMissionChallengeScreenState
     }
     return Scaffold(
       appBar: AppBar(
-        actions: const [SessionHomeButton()],
+        actions: [
+          IconButton(
+            onPressed: _showHowToPlay,
+            icon: const Icon(Icons.help_outline_rounded),
+            tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+          ),
+          const SessionHomeButton(),
+        ],
         title: Text(l10n(context, 'Session 7 · Challenge', 'Sesyon 7 · Hamon')),
       ),
       bottomNavigationBar: const SessionPageNavigationBar(
@@ -928,10 +1114,6 @@ class _TrafficMissionChallengeScreenState
             _situationCard(tagalog),
             const SizedBox(height: 8),
             _actionButtons(context),
-            if (_feedback != null) ...[
-              const SizedBox(height: 7),
-              _feedbackCard(tagalog),
-            ],
             const SizedBox(height: 10),
             _missionStrip(context),
             const SizedBox(height: 9),
@@ -971,8 +1153,8 @@ class _TrafficMissionChallengeScreenState
               Text(
                   l10n(
                       context,
-                      'React to traffic situations and choose the correct action.',
-                      'Tumugon sa mga sitwasyon sa kalsada at piliin ang tamang kilos.'),
+                      'Drive, then identify what changes in the car\'s motion.',
+                      'Magmaneho, pagkatapos tukuyin kung ano ang nagbago sa galaw ng sasakyan.'),
                   style: const TextStyle(
                       color: C.navy,
                       fontSize: 10,
@@ -985,28 +1167,30 @@ class _TrafficMissionChallengeScreenState
   Widget _scoreboard(BuildContext context) => Row(children: [
         Expanded(
           child: _scoreBox(
-            icon: Icons.star_rounded,
-            label: 'SCORE',
-            value: '$_score',
+            icon: Icons.flag_rounded,
+            label: l10n(context, 'MISSION', 'MISYON'),
+            value: _finished
+                ? '${_trafficMissions.length} / ${_trafficMissions.length}'
+                : '${_missionIndex + 1} / ${_trafficMissions.length}',
             color: C.blue,
           ),
         ),
         const SizedBox(width: 5),
         Expanded(
           child: _scoreBox(
-            icon: Icons.favorite_rounded,
-            label: 'LIVES',
-            value: '♥' * _lives,
-            color: C.red,
+            icon: Icons.check_circle_rounded,
+            label: l10n(context, 'FIRST TRY', 'UNANG SUBOK'),
+            value: '$_firstTryCorrect / ${_trafficMissions.length}',
+            color: C.green,
           ),
         ),
         const SizedBox(width: 5),
         Expanded(
           child: _scoreBox(
-            icon: Icons.timer_rounded,
-            label: 'TIME',
-            value: '$_secondsLeft s',
-            color: _secondsLeft <= 10 ? C.red : C.navy,
+            icon: Icons.refresh_rounded,
+            label: l10n(context, 'RETRIES', 'MULI'),
+            value: '$_retryCount',
+            color: C.orange,
           ),
         ),
       ]);
@@ -1081,7 +1265,8 @@ class _TrafficMissionChallengeScreenState
               decoration: BoxDecoration(
                   color: C.navy.withValues(alpha: .8),
                   borderRadius: BorderRadius.circular(7)),
-              child: Text('$_speed m/s · $_direction',
+              child: Text(
+                  '${_speed.toStringAsFixed(0)} m/s · ${_direction.toUpperCase()}',
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -1099,41 +1284,99 @@ class _TrafficMissionChallengeScreenState
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: C.red.withValues(alpha: .65), width: 1.5),
       ),
-      child: Row(children: [
-        Icon(_mission.icon, color: C.red, size: 29),
-        const SizedBox(width: 8),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                l10n(
-                    context,
-                    'CURRENT SITUATION · MISSION ${_missionIndex + 1}',
-                    'KASALUKUYANG SITWASYON · MISYON ${_missionIndex + 1}'),
-                style: const TextStyle(
-                    color: C.red, fontSize: 10, fontWeight: FontWeight.w900)),
-            Text(tagalog ? _mission.situationTl : _mission.situation,
-                style: const TextStyle(
-                    color: C.navy, fontSize: 13, fontWeight: FontWeight.w800)),
-          ]),
-        ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_mission.icon, color: C.red, size: 29),
+          const SizedBox(width: 8),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  l10n(
+                      context,
+                      'CURRENT SITUATION · MISSION ${_missionIndex + 1}',
+                      'KASALUKUYANG SITWASYON · MISYON ${_missionIndex + 1}'),
+                  style: const TextStyle(
+                      color: C.red, fontSize: 10, fontWeight: FontWeight.w900)),
+              Text(tagalog ? _mission.titleTl : _mission.title,
+                  style: const TextStyle(
+                      color: C.navy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 7),
+        Text(tagalog ? _mission.situationTl : _mission.situation,
+            style: const TextStyle(
+                color: C.navy, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Text(
+            l10n(context, 'Choose the correct action below.',
+                'Piliin ang tamang kilos sa ibaba.'),
+            style: const TextStyle(
+                color: C.blue, fontSize: 10, fontWeight: FontWeight.w800)),
       ]),
     );
   }
 
-  Widget _actionButtons(BuildContext context) => Row(children: [
-        _gameButton(context, 'ACCELERATE', 'BUMILIS', Icons.bolt_rounded,
-            C.green, 'accelerate'),
-        const SizedBox(width: 4),
-        _gameButton(context, 'BRAKE', 'PRENO', Icons.stop_circle_rounded, C.red,
-            'brake'),
-        const SizedBox(width: 4),
-        _gameButton(context, 'TURN LEFT', 'KALIWA', Icons.turn_left_rounded,
-            C.blue, 'left'),
-        const SizedBox(width: 4),
-        _gameButton(context, 'TURN RIGHT', 'KANAN', Icons.turn_right_rounded,
-            C.orange, 'right'),
-      ]);
+  Widget _actionButtons(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+              l10n(context, 'CHOOSE THE DRIVING ACTION',
+                  'PILIIN ANG KILOS SA PAGMAMANEHO'),
+              style: const TextStyle(
+                  color: C.navy, fontSize: 10, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Row(children: [
+            _gameButton(context, 'ACCELERATE', 'BUMILIS', Icons.bolt_rounded,
+                C.green, 'accelerate'),
+            const SizedBox(width: 4),
+            _gameButton(context, 'BRAKE', 'PRENO', Icons.stop_circle_rounded,
+                C.red, 'brake'),
+            const SizedBox(width: 4),
+            _gameButton(context, 'TURN LEFT', 'KUMALIWA',
+                Icons.turn_left_rounded, C.blue, 'left'),
+            const SizedBox(width: 4),
+            _gameButton(context, 'TURN RIGHT', 'KUMANAN',
+                Icons.turn_right_rounded, C.orange, 'right'),
+          ]),
+          if (_mission.correctAction == 'brakeRight') ...[
+            const SizedBox(height: 5),
+            _combinedButton(context),
+          ],
+        ],
+      );
+
+  Widget _combinedButton(BuildContext context) => SizedBox(
+        height: 46,
+        child: FilledButton(
+          onPressed: _finished || _busy ? null : () => _act('brakeRight'),
+          style: FilledButton.styleFrom(
+            backgroundColor: C.purple,
+            foregroundColor: Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.stop_circle_rounded, size: 18),
+            const SizedBox(width: 3),
+            const Icon(Icons.turn_right_rounded, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                    l10n(context, 'BRAKE + TURN RIGHT', 'PRENO + KUMANAN'),
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ]),
+        ),
+      );
 
   Widget _gameButton(BuildContext context, String title, String titleTl,
           IconData icon, Color color, String action) =>
@@ -1141,8 +1384,7 @@ class _TrafficMissionChallengeScreenState
         child: SizedBox(
           height: 58,
           child: FilledButton(
-            onPressed:
-                _finished || _feedback != null ? null : () => _act(action),
+            onPressed: _finished || _busy ? null : () => _act(action),
             style: FilledButton.styleFrom(
               backgroundColor: color,
               foregroundColor: Colors.white,
@@ -1165,39 +1407,6 @@ class _TrafficMissionChallengeScreenState
         ),
       );
 
-  Widget _feedbackCard(bool tagalog) => Container(
-        padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(
-          color: _feedbackIsCorrect == true
-              ? const Color(0xFFE2F6E8)
-              : const Color(0xFFFFE8E5),
-          borderRadius: BorderRadius.circular(10),
-          border:
-              Border.all(color: _feedbackIsCorrect == true ? C.green : C.red),
-        ),
-        child: Row(children: [
-          Icon(
-              _feedbackIsCorrect == true
-                  ? Icons.check_circle_rounded
-                  : Icons.error_rounded,
-              color: _feedbackIsCorrect == true ? C.green : C.red),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              tagalog && _feedbackIsCorrect == true
-                  ? _mission.explanationTl
-                  : _feedbackIsCorrect == true
-                      ? _mission.explanation
-                      : tagalog
-                          ? 'Maling kilos! Nawalan ka ng isang buhay at 5 puntos.'
-                          : 'Wrong action! You lost one life and 5 points.',
-              style: const TextStyle(
-                  color: C.navy, fontSize: 11, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ]),
-      );
-
   Widget _missionStrip(BuildContext context) => Container(
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
@@ -1209,7 +1418,8 @@ class _TrafficMissionChallengeScreenState
             Text(l10n(context, 'MISSIONS', 'MGA MISYON'),
                 style: const TextStyle(
                     color: C.navy, fontSize: 12, fontWeight: FontWeight.w900)),
-            Text('${_missionIndex + 1} / 5',
+            Text(
+                '${_finished ? _trafficMissions.length : _missionIndex + 1} / ${_trafficMissions.length}',
                 style: const TextStyle(
                     color: C.navy, fontSize: 11, fontWeight: FontWeight.w800)),
           ]),
@@ -1222,7 +1432,7 @@ class _TrafficMissionChallengeScreenState
                   height: 29,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: i < _missionIndex
+                    color: _finished || i < _missionIndex
                         ? C.green
                         : i == _missionIndex
                             ? C.blue
@@ -1230,9 +1440,11 @@ class _TrafficMissionChallengeScreenState
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: Text(
-                    i < _missionIndex ? '✓' : '${i + 1}',
+                    _finished || i < _missionIndex ? '✓' : '${i + 1}',
                     style: TextStyle(
-                        color: i <= _missionIndex ? Colors.white : C.navy,
+                        color: _finished || i <= _missionIndex
+                            ? Colors.white
+                            : C.navy,
                         fontSize: 12,
                         fontWeight: FontWeight.w900),
                   ),
@@ -1251,9 +1463,12 @@ class _TrafficMissionChallengeScreenState
               icon: Icons.settings_rounded,
               title: l10n(context, 'GAME MECHANICS', 'MEKANIKA'),
               children: [
-                'Correct action: +10 points',
-                'Wrong action: −5 points',
-                '3 lives · 60 seconds',
+                l10n(context, 'Choose the correct driving action',
+                    'Piliin ang tamang kilos sa pagmamaneho'),
+                l10n(context, 'Answer the motion pop-up',
+                    'Sagutin ang pop-up tungkol sa galaw'),
+                l10n(context, 'Retry anytime — no lives lost',
+                    'Muling subukan — walang buhay na mawawala'),
               ],
             ),
           ),
@@ -1261,11 +1476,12 @@ class _TrafficMissionChallengeScreenState
           Expanded(
             child: _infoPanel(
               icon: Icons.emoji_events_rounded,
-              title: l10n(context, 'LEVEL $_level', 'ANTAS $_level'),
+              title: l10n(context, 'MOTION FOCUS', 'TUTOK SA GALAW'),
               children: [
-                '1 · Basic motion',
-                '2 · Traffic situations',
-                '3 · Direction challenge',
+                l10n(context, 'Missions 1, 2, 4 · Speed',
+                    'Misyon 1, 2, 4 · Bilis'),
+                l10n(context, 'Mission 3 · Direction', 'Misyon 3 · Direksyon'),
+                l10n(context, 'Mission 5 · Both', 'Misyon 5 · Pareho'),
               ],
             ),
           ),
@@ -1304,60 +1520,359 @@ class _TrafficMissionChallengeScreenState
         ]),
       );
 
-  Widget _resultPanel(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _won ? const Color(0xFFFFF5C8) : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: _won ? C.yellow : C.red, width: 2),
+  Widget _resultPanel(BuildContext context) {
+    final perfect = _firstTryCorrect == _trafficMissions.length;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: perfect ? const Color(0xFFFFF5C8) : Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: perfect ? C.yellow : C.blue, width: 2),
+      ),
+      child: Column(children: [
+        Icon(perfect ? Icons.emoji_events_rounded : Icons.task_alt_rounded,
+            size: 48, color: perfect ? C.yellow : C.green),
+        const SizedBox(height: 5),
+        Text(
+          perfect
+              ? l10n(context, 'Traffic Master!', 'Dalubhasa sa Trapiko!')
+              : l10n(context, 'Challenge complete!', 'Tapos na ang hamon!'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: C.navy, fontSize: 19, fontWeight: FontWeight.w900),
         ),
-        child: Column(children: [
-          Icon(_won ? Icons.emoji_events_rounded : Icons.sentiment_dissatisfied,
-              size: 48, color: _won ? C.yellow : C.red),
-          const SizedBox(height: 5),
-          Text(
-            _won
-                ? l10n(context, 'Traffic Master!', 'Dalubhasa sa Trapiko!')
-                : l10n(context, 'Challenge over', 'Tapos na ang hamon'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: C.navy, fontSize: 19, fontWeight: FontWeight.w900),
-          ),
-          Text(
-            _won
-                ? l10n(
-                    context,
-                    'You can identify acceleration in real-life situations!',
-                    'Kaya mong tukuyin ang akselerasyon sa mga totoong sitwasyon!')
-                : l10n(
-                    context,
-                    'Try again to complete all five traffic missions.',
-                    'Subukan muli upang matapos ang limang misyon sa trapiko.'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: C.navy, fontSize: 12, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          Text('Score: $_score  ·  Missions correct: $_correctCount / 5',
-              style:
-                  const TextStyle(color: C.navy, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          BigButton(l10n(context, 'PLAY AGAIN', 'MAGLARO MULI'),
-              color: C.blue, onTap: _restart),
-          if (_won) ...[
-            const SizedBox(height: 6),
-            BigButton(
-              l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
-              color: C.orange,
-              onTap: () => go(
+        Text(
+          l10n(
+              context,
+              'You identified how speed and direction change in real-life driving.',
+              'Natukoy mo kung paano nagbabago ang bilis at direksyon sa totoong pagmamaneho.'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: C.navy, fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+            l10n(
                 context,
-                const IndividualChallengeScreen(
-                    sessionId: 7, stageTitle: 'Quiz'),
-              ),
+                'First-try correct: $_firstTryCorrect / ${_trafficMissions.length}  ·  Retries: $_retryCount',
+                'Tamang sagot sa unang subok: $_firstTryCorrect / ${_trafficMissions.length}  ·  Muling pagsubok: $_retryCount'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: C.navy, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        BigButton(l10n(context, 'PLAY AGAIN', 'MAGLARO MULI'),
+            color: C.blue, onTap: _restart),
+        const SizedBox(height: 6),
+        BigButton(
+          l10n(context, 'NEXT: QUIZ', 'SUSUNOD: PAGSUSULIT'),
+          color: C.orange,
+          onTap: () => go(
+            context,
+            const IndividualChallengeScreen(sessionId: 7, stageTitle: 'Quiz'),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _MotionCheckDialog extends StatefulWidget {
+  final _TrafficMission mission;
+  final bool isLast;
+
+  const _MotionCheckDialog({required this.mission, required this.isLast});
+
+  @override
+  State<_MotionCheckDialog> createState() => _MotionCheckDialogState();
+}
+
+class _MotionCheckDialogState extends State<_MotionCheckDialog> {
+  int? _selected;
+  bool _solved = false;
+  int _wrongAttempts = 0;
+
+  void _choose(int index) {
+    if (_solved) return;
+    AppScope.of(context).click();
+    setState(() {
+      _selected = index;
+      if (index == widget.mission.correctChoice) {
+        _solved = true;
+      } else {
+        _wrongAttempts++;
+      }
+    });
+  }
+
+  String _hint(bool tagalog) {
+    switch (widget.mission.correctChoice) {
+      case 0:
+        return tagalog
+            ? 'Pahiwatig: nagbabago ang bilis, pero hindi ang direksyon.'
+            : 'Hint: The speed changes, but the direction stays the same.';
+      case 1:
+        return tagalog
+            ? 'Pahiwatig: pareho ang bilis, pero lumiliko ang sasakyan.'
+            : 'Hint: The speed stays the same, but the car turns.';
+      default:
+        return tagalog
+            ? 'Pahiwatig: parehong nagbabago ang bilis at direksyon.'
+            : 'Hint: Both the speed and the direction change.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tagalog = AppScope.of(context).tagalog;
+    final choices = <(String, IconData)>[
+      (l10n(context, 'Speed', 'Bilis'), Icons.speed_rounded),
+      (l10n(context, 'Direction', 'Direksyon'), Icons.explore_rounded),
+      (l10n(context, 'Both', 'Pareho'), Icons.swap_horiz_rounded),
+    ];
+    final wrong = _selected != null && !_solved;
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+                color: _solved
+                    ? C.green
+                    : wrong
+                        ? C.red
+                        : C.blue,
+                width: 3),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF5FF),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: C.blue, width: 2),
+                    ),
+                    child:
+                        const Icon(Icons.quiz_rounded, color: C.blue, size: 27),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            l10n(context, 'MOTION CHECK', 'PAGSUSURI NG GALAW'),
+                            style: const TextStyle(
+                                color: C.red,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900)),
+                        Text(
+                            tagalog
+                                ? widget.mission.titleTl
+                                : widget.mission.title,
+                            style: const TextStyle(
+                                color: C.navy,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                height: 1.1)),
+                      ],
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF5FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFB9D7EE)),
+                  ),
+                  child: Text(
+                      tagalog
+                          ? widget.mission.situationTl
+                          : widget.mission.situation,
+                      style: const TextStyle(
+                          color: C.navy,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                    l10n(context, 'What changes in this situation?',
+                        'Ano ang nagbabago sa sitwasyong ito?'),
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                for (var i = 0; i < choices.length; i++)
+                  _choiceTile(context, i, choices[i].$1, choices[i].$2),
+                if (_selected != null) ...[
+                  const SizedBox(height: 2),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: _solved
+                          ? const Color(0xFFE2F6E8)
+                          : const Color(0xFFFFE8E5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _solved ? C.green : C.red),
+                    ),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                              _solved
+                                  ? Icons.check_circle_rounded
+                                  : Icons.lightbulb_rounded,
+                              color: _solved ? C.green : C.orange,
+                              size: 21),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              _solved
+                                  ? (tagalog
+                                      ? widget.mission.feedbackTl
+                                      : widget.mission.feedback)
+                                  : _hint(tagalog),
+                              style: const TextStyle(
+                                  color: C.navy,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ]),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                if (_solved)
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(_wrongAttempts),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: C.green,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(
+                      widget.isLast
+                          ? l10n(
+                              context, 'FINISH CHALLENGE', 'TAPUSIN ANG HAMON')
+                          : l10n(context, 'NEXT MISSION', 'SUSUNOD NA MISYON'),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  )
+                else if (wrong)
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() {
+                      _selected = null;
+                    }),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(l10n(context, 'TRY AGAIN', 'SUBUKAN MULI'),
+                        style: const TextStyle(fontWeight: FontWeight.w900)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: C.red,
+                      side: const BorderSide(color: C.red, width: 2),
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  )
+                else
+                  Text(
+                      l10n(context, 'Tap an answer to check it.',
+                          'Pumili ng sagot upang suriin ito.'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: C.navy,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700)),
+              ],
             ),
-          ],
-        ]),
-      );
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _choiceTile(
+      BuildContext context, int index, String label, IconData icon) {
+    final correct = _solved && index == widget.mission.correctChoice;
+    final wrong = _selected == index && !_solved;
+    final chosen = _selected == index;
+    final borderColor = correct
+        ? C.green
+        : wrong
+            ? C.red
+            : chosen
+                ? C.blue
+                : const Color(0xFFB9D7EE);
+    final backgroundColor = correct
+        ? const Color(0xFFE2F6E8)
+        : wrong
+            ? const Color(0xFFFFE8E5)
+            : Colors.white;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: InkWell(
+        onTap: _solved ? null : () => _choose(index),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: 2),
+          ),
+          child: Row(children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: correct
+                    ? C.green
+                    : wrong
+                        ? C.red
+                        : C.blue,
+                shape: BoxShape.circle,
+              ),
+              child: Text(String.fromCharCode(65 + index),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 9),
+            Icon(icon, color: C.navy, size: 19),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(label,
+                  style: const TextStyle(
+                      color: C.navy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800)),
+            ),
+            if (correct)
+              const Icon(Icons.check_circle_rounded, color: C.green, size: 20)
+            else if (wrong)
+              const Icon(Icons.cancel_rounded, color: C.red, size: 20),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _PlayerCarPainter extends CustomPainter {
@@ -1661,64 +2176,58 @@ class _TrafficScenePainter extends CustomPainter {
       Offset(speedSign.left + (speedSign.width - signText.width) / 2,
           speedSign.top + (speedSign.height - signText.height) / 2),
     );
-    if (missionIndex == 1 || missionIndex == 3) {
-      if (missionIndex == 1) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * .61, h * .52, w * .15, h * .09),
-              const Radius.circular(6)),
-          Paint()..color = C.yellow,
-        );
-        canvas.drawRect(Rect.fromLTWH(w * .64, h * .49, w * .08, h * .05),
-            Paint()..color = const Color(0xFF9BE4F5));
-      } else {
-        _drawSlowingBus(canvas, w, h);
-      }
+    if (missionIndex == 3) {
+      _drawSlowingBus(canvas, w, h);
     }
     if (missionIndex == 2) {
-      final sign = Paint()..color = C.yellow;
-      canvas.drawRect(Rect.fromLTWH(w * .79, h * .24, 3, h * .19),
-          Paint()..color = const Color(0xFF394B58));
-      final diamond = Path()
-        ..moveTo(w * .81, h * .22)
-        ..lineTo(w * .87, h * .27)
-        ..lineTo(w * .81, h * .32)
-        ..lineTo(w * .75, h * .27)
-        ..close();
-      canvas.drawPath(diamond, sign);
+      // Left-turn warning sign beside the road.
       canvas.drawLine(
-          Offset(w * .79, h * .28),
-          Offset(w * .83, h * .26),
-          Paint()
-            ..color = C.navy
-            ..strokeWidth = 2);
-
-      // Pedestrian zebra crossing across the road.
-      double tOf(double y) => (y - .43) / .57;
-      double xL(double t) => .43 - .47 * t;
-      double xR(double t) => .57 + .47 * t;
-      const double crossTop = .52, crossBottom = .66;
-      final tT = tOf(crossTop), tB = tOf(crossBottom);
-      final spanT = xR(tT) - xL(tT), spanB = xR(tB) - xL(tB);
-      final zebra = Paint()..color = Colors.white.withValues(alpha: .9);
-      for (var k = 0; k < 6; k++) {
-        final a = .03 + k * .155;
-        final stripe = Path()
-          ..moveTo(w * (xL(tT) + spanT * a), h * crossTop)
-          ..lineTo(w * (xL(tT) + spanT * (a + .105)), h * crossTop)
-          ..lineTo(w * (xL(tB) + spanB * (a + .105)), h * crossBottom)
-          ..lineTo(w * (xL(tB) + spanB * a), h * crossBottom)
-          ..close();
-        canvas.drawPath(stripe, zebra);
-      }
-
-      // Big pedestrians walking across the zebra crossing (right side).
-      final walker = TextPainter(
-        text: const TextSpan(text: '🚶', style: TextStyle(fontSize: 19)),
+        Offset(w * .80, h * .24),
+        Offset(w * .80, h * .42),
+        Paint()
+          ..color = const Color(0xFF394B58)
+          ..strokeWidth = 3,
+      );
+      final diamond = Path()
+        ..moveTo(w * .80, h * .20)
+        ..lineTo(w * .87, h * .26)
+        ..lineTo(w * .80, h * .32)
+        ..lineTo(w * .73, h * .26)
+        ..close();
+      canvas.drawPath(diamond, Paint()..color = C.yellow);
+      canvas.drawPath(
+        diamond,
+        Paint()
+          ..color = C.navy
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      final leftArrow = TextPainter(
+        text: const TextSpan(
+            text: '←',
+            style: TextStyle(
+                color: C.navy, fontSize: 11, fontWeight: FontWeight.w900)),
         textDirection: TextDirection.ltr,
       )..layout();
-      walker.paint(canvas, Offset(w * .595 - walker.width / 2, h * .55));
-      walker.paint(canvas, Offset(w * .66 - walker.width / 2, h * .60));
+      leftArrow.paint(
+          canvas,
+          Offset(
+              w * .80 - leftArrow.width / 2, h * .26 - leftArrow.height / 2));
+
+      // Painted lane arrow guiding the driver to the left.
+      final turnPaint = Paint()
+        ..color = Colors.white.withValues(alpha: .82)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      final turn = Path()
+        ..moveTo(w * .56, h * .56)
+        ..quadraticBezierTo(w * .56, h * .66, w * .46, h * .66);
+      canvas.drawPath(turn, turnPaint);
+      canvas.drawLine(
+          Offset(w * .46, h * .66), Offset(w * .49, h * .63), turnPaint);
+      canvas.drawLine(
+          Offset(w * .46, h * .66), Offset(w * .49, h * .69), turnPaint);
     }
     if (missionIndex == 4) {
       // Obstacle sits in the middle of the road, directly ahead of the car.
@@ -1734,10 +2243,25 @@ class _TrafficScenePainter extends CustomPainter {
           Paint()
             ..color = Colors.white
             ..strokeWidth = 3);
+
+      // Painted arrow showing the safe way around the obstacle.
+      final avoidPaint = Paint()
+        ..color = Colors.white.withValues(alpha: .82)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round;
+      final avoid = Path()
+        ..moveTo(w * .53, h * .69)
+        ..quadraticBezierTo(w * .55, h * .62, w * .64, h * .62);
+      canvas.drawPath(avoid, avoidPaint);
+      canvas.drawLine(
+          Offset(w * .64, h * .62), Offset(w * .61, h * .60), avoidPaint);
+      canvas.drawLine(
+          Offset(w * .64, h * .62), Offset(w * .61, h * .65), avoidPaint);
     }
   }
 
-  /// Rear view of the city bus ahead that is slowing down (Mission 4).
+  /// Rear view of the city bus ahead that is slowing down (Mission 3).
   void _drawSlowingBus(Canvas canvas, double w, double h) {
     canvas.drawOval(
       Rect.fromCenter(
@@ -1900,10 +2424,6 @@ class _SessionChallengeScreenState extends State<_SessionQuizChallengeScreen>
     if (selected != null || finished) return;
     AppScope.of(context).click();
     final question = questions[index];
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       selected = option;
       if (option == question.answer) score++;
@@ -1930,6 +2450,24 @@ class _SessionChallengeScreenState extends State<_SessionQuizChallengeScreen>
         finished = false;
       });
 
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title: l10n(context, 'Session Challenge · How to Play',
+          'Hamon sa Sesyon · Paano Laruin'),
+      steps: [
+        l10n(context, 'Read each multiple-choice question.',
+            'Basahin ang bawat multiple-choice na tanong.'),
+        l10n(context, 'Tap the answer you think is correct.',
+            'Pindutin ang sagot na sa tingin mo ay tama.'),
+        l10n(context, 'Press NEXT to continue to the next question.',
+            'Pindutin ang SUSUNOD upang magpatuloy sa susunod na tanong.'),
+        l10n(context, 'Finish all questions to see your mission score.',
+            'Tapusin ang lahat ng tanong upang makita ang iskor ng iyong misyon.'),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = questions[index];
@@ -1937,7 +2475,14 @@ class _SessionChallengeScreenState extends State<_SessionQuizChallengeScreen>
     final lesson = lessons[widget.sessionId - 1];
     return Scaffold(
       appBar: AppBar(
-          actions: const [SessionHomeButton()],
+          actions: [
+            IconButton(
+              onPressed: _showHowToPlay,
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+            ),
+            const SessionHomeButton(),
+          ],
           title: Text(l10n(context, 'Session ${widget.sessionId} Challenge',
               'Hamon sa Sesyon ${widget.sessionId}'))),
       bottomNavigationBar: SessionPageNavigationBar(
@@ -2102,53 +2647,201 @@ class _SessionChallengeScreenState extends State<_SessionQuizChallengeScreen>
   }
 }
 
+class _RushQuestion {
+  final String promptEn;
+  final String promptTl;
+  final List<String> optionsEn;
+  final List<String> optionsTl;
+  final int answer;
+  final String whyEn;
+  final String whyTl;
+
+  const _RushQuestion({
+    required this.promptEn,
+    required this.promptTl,
+    required this.optionsEn,
+    required this.optionsTl,
+    required this.answer,
+    required this.whyEn,
+    required this.whyTl,
+  });
+
+  String promptFor(bool tagalog) => tagalog ? promptTl : promptEn;
+  List<String> optionsFor(bool tagalog) => tagalog ? optionsTl : optionsEn;
+  String whyFor(bool tagalog) => tagalog ? whyTl : whyEn;
+}
+
 class _RushLevel {
   final String title;
-  final String subtitle;
-  final double initialVelocity;
-  final double targetVelocity;
-  final int timeLimit;
+  final String titleTl;
+  final String difficultyEn;
+  final String difficultyTl;
+  final String descriptionEn;
+  final String descriptionTl;
+  final String previewEn;
+  final String previewTl;
   final Color color;
+  final IconData icon;
+  final List<_RushQuestion> questions;
+
   const _RushLevel({
     required this.title,
-    required this.subtitle,
-    required this.initialVelocity,
-    required this.targetVelocity,
-    required this.timeLimit,
+    required this.titleTl,
+    required this.difficultyEn,
+    required this.difficultyTl,
+    required this.descriptionEn,
+    required this.descriptionTl,
+    required this.previewEn,
+    required this.previewTl,
     required this.color,
+    required this.icon,
+    required this.questions,
   });
+
+  String titleFor(bool tagalog) => tagalog ? titleTl : title;
+  String difficultyFor(bool tagalog) => tagalog ? difficultyTl : difficultyEn;
+  String descriptionFor(bool tagalog) =>
+      tagalog ? descriptionTl : descriptionEn;
+  String previewFor(bool tagalog) => tagalog ? previewTl : previewEn;
 }
 
 const _rushLevels = <_RushLevel>[
   _RushLevel(
-      title: 'Starting Motion',
-      subtitle: 'Accelerate from 5 m/s to the target.',
-      initialVelocity: 5,
-      targetVelocity: 15,
-      timeLimit: 30,
-      color: C.blue),
+    title: 'Starting Motion',
+    titleTl: 'Pagsisimula ng Galaw',
+    difficultyEn: 'EASY',
+    difficultyTl: 'MADALI',
+    descriptionEn:
+        'What happens to velocity when a vehicle speeds up, brakes, or turns?',
+    descriptionTl:
+        'Ano ang nangyayari sa velocity kapag bumibilis, nagpreno, o lumiko ang sasakyan?',
+    previewEn:
+        'Three quick questions about increasing, decreasing, and changing direction.',
+    previewTl:
+        'Tatlong mabilis na tanong tungkol sa pagtaas, pagbaba, at pagbabago ng direksyon.',
+    color: C.blue,
+    icon: Icons.directions_car_rounded,
+    questions: [
+      _RushQuestion(
+        promptEn:
+            'A car is moving faster on the highway. What happens to its velocity?',
+        promptTl:
+            'Bumibilis ang kotse sa highway. Ano ang nangyayari sa velocity nito?',
+        optionsEn: ['It decreases', 'It increases', 'It stays the same'],
+        optionsTl: ['Bumababa ito', 'Tumataas ito', 'Hindi nagbabago'],
+        answer: 1,
+        whyEn: 'The car moves faster, so its velocity increases.',
+        whyTl: 'Bumibilis ang kotse, kaya tumataas ang velocity nito.',
+      ),
+      _RushQuestion(
+        promptEn: 'A bus applies its brakes. What happens to its velocity?',
+        promptTl:
+            'Gumagamit ng preno ang bus. Ano ang nangyayari sa velocity nito?',
+        optionsEn: ['It increases', 'It decreases', 'It changes direction'],
+        optionsTl: ['Tumataas ito', 'Bumababa ito', 'Nagbabago ang direksyon'],
+        answer: 1,
+        whyEn: 'Braking slows the bus down, so its velocity decreases.',
+        whyTl:
+            'Bumabagal ang bus kapag nagpreno, kaya bumababa ang velocity nito.',
+      ),
+      _RushQuestion(
+        promptEn:
+            'A car turns right at the corner. What happens to its velocity?',
+        promptTl:
+            'Lumiliko pakanan ang kotse sa kanto. Ano ang nangyayari sa velocity nito?',
+        optionsEn: ['It increases', 'It decreases', 'It changes direction'],
+        optionsTl: ['Tumataas ito', 'Bumababa ito', 'Nagbabago ang direksyon'],
+        answer: 2,
+        whyEn:
+            'Turning changes the direction of motion, so velocity changes direction.',
+        whyTl:
+            'Nagbabago ang direksyon ng paggalaw kapag lumiliko, kaya nagbabago ang direksyon ng velocity.',
+      ),
+    ],
+  ),
   _RushLevel(
-      title: 'Speed Change',
-      subtitle: 'Raise the speed from 10 m/s to 25 m/s.',
-      initialVelocity: 10,
-      targetVelocity: 25,
-      timeLimit: 45,
-      color: C.green),
+    title: 'Speed Change',
+    titleTl: 'Pagbabago ng Bilis',
+    difficultyEn: 'MEDIUM',
+    difficultyTl: 'KATAMTAMAN',
+    descriptionEn:
+        'Explore positive acceleration and decide when constant speed is not accelerating.',
+    descriptionTl:
+        'Pag-aralan ang positibong acceleration at alamin kung kailan hindi nag-aaccelerate ang constant speed.',
+    previewEn:
+        'Two questions about downhill motion and constant-speed driving.',
+    previewTl:
+        'Dalawang tanong tungkol sa pagbaba sa dalisdis at constant-speed na pagmamaneho.',
+    color: C.green,
+    icon: Icons.speed_rounded,
+    questions: [
+      _RushQuestion(
+        promptEn:
+            'A motorcycle moves downhill. What can you say about its acceleration?',
+        promptTl:
+            'Bumaba ang motorsiklo sa dalisdis. Ano ang masasabi mo sa acceleration nito?',
+        optionsEn: ['It is negative', 'It is zero', 'It is positive'],
+        optionsTl: ['Negatibo ito', 'Sero ito', 'Positibo ito'],
+        answer: 2,
+        whyEn:
+            'Moving downhill usually means speeding up, so acceleration is positive.',
+        whyTl:
+            'Karaniwang bumibilis kapag pababa sa dalisdis, kaya positibo ang acceleration.',
+      ),
+      _RushQuestion(
+        promptEn:
+            'A car moves at a constant speed of 60 km/h. Is it accelerating?',
+        promptTl:
+            'Gumagalaw ang kotse sa hindi nagbabagong bilis na 60 km/h. Nag-aaccelerate ba ito?',
+        optionsEn: ['Yes', 'No', 'Only if it turns'],
+        optionsTl: ['Oo', 'Hindi', 'Kung lumiko lamang'],
+        answer: 2,
+        whyEn:
+            'At constant speed, the car accelerates only if it changes direction. If it moves in a straight line, its acceleration is zero.',
+        whyTl:
+            'Sa hindi nagbabagong bilis, nag-aaccelerate lamang ang kotse kung nagbabago ang direksyon. Kung tuwid ang takbo, sero ang acceleration.',
+      ),
+    ],
+  ),
   _RushLevel(
-      title: 'Acceleration Master',
-      subtitle: 'Choose acceleration to reach 28 m/s in time.',
-      initialVelocity: 8,
-      targetVelocity: 28,
-      timeLimit: 40,
-      color: C.purple),
+    title: 'Acceleration Master',
+    titleTl: 'Dalubhasa sa Akselerasyon',
+    difficultyEn: 'HARD',
+    difficultyTl: 'MAHIRAP',
+    descriptionEn:
+        'Can a car accelerate while moving around a curve at the same speed?',
+    descriptionTl:
+        'Maaari bang mag-accelerate ang kotse habang umiikot sa kurba sa parehong bilis?',
+    previewEn: 'One final question about direction, speed, and acceleration.',
+    previewTl:
+        'Isang huling tanong tungkol sa direksyon, bilis, at acceleration.',
+    color: C.purple,
+    icon: Icons.emoji_events_rounded,
+    questions: [
+      _RushQuestion(
+        promptEn:
+            'A car moves around a curve at the same speed. Is it accelerating?',
+        promptTl:
+            'Umiikot ang kotse sa kurba sa parehong bilis. Nag-aaccelerate ba ito?',
+        optionsEn: [
+          'Yes, because it changes direction.',
+          'No, because its speed is the same.',
+          'Only if it speeds up.'
+        ],
+        optionsTl: [
+          'Oo, dahil nagbabago ang direksyon.',
+          'Hindi, dahil pareho ang bilis.',
+          'Kung bumibilis lamang.'
+        ],
+        answer: 0,
+        whyEn:
+            'A change in direction is a change in velocity, so the car accelerates even at constant speed.',
+        whyTl:
+            'Ang pagbabago ng direksyon ay pagbabago ng velocity, kaya nag-aaccelerate ang kotse kahit pareho ang bilis.',
+      ),
+    ],
+  ),
 ];
-
-String _rushNumber(double value) {
-  final fixed = value.toStringAsFixed(2);
-  if (fixed.endsWith('00')) return fixed.substring(0, fixed.length - 3);
-  if (fixed.endsWith('0')) return fixed.substring(0, fixed.length - 1);
-  return fixed;
-}
 
 class AccelerationRushScreen extends StatefulWidget {
   const AccelerationRushScreen({super.key});
@@ -2159,32 +2852,30 @@ class AccelerationRushScreen extends StatefulWidget {
 
 class _AccelerationRushScreenState extends State<AccelerationRushScreen>
     with SingleTickerProviderStateMixin {
-  Timer? _gameTimer;
   late final AnimationController _heroController;
-  int _selectedLevel = 1;
-  double _acceleration = 0;
-  double _elapsed = 0;
-  double _velocity = 5;
-  int _runScore = 0;
-  String _hint = 'Choose an acceleration, then start the level.';
-  bool _running = false;
-  bool? _won;
-  bool _initialized = false;
-  bool _showLevel = false;
-  int? _openSection;
   final ScrollController _rushScroll = ScrollController();
-  final List<GlobalKey> _levelSectionKeys =
-      List<GlobalKey>.generate(3, (_) => GlobalKey());
+  final ScrollController _levelScroll = ScrollController();
+  int _selectedLevel = 1;
+  bool _showLevel = false;
+  int _questionIndex = 0;
+  int? _selectedOption;
+  bool _answered = false;
+  int _levelCorrect = 0;
+  bool _levelFinished = false;
+  List<int?> _levelAnswers = [];
+  final Map<int, int> _levelScores = {};
 
   _RushLevel get _level => _rushLevels[_selectedLevel - 1];
+  _RushQuestion get _question => _level.questions[_questionIndex];
+  bool get _lastQuestion => _questionIndex == _level.questions.length - 1;
+  int get _levelCount => _rushLevels.length;
 
   @override
   void initState() {
     super.initState();
-    _velocity = _level.initialVelocity;
     _heroController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 5),
     )..repeat();
   }
 
@@ -2197,293 +2888,140 @@ class _AccelerationRushScreenState extends State<AccelerationRushScreen>
       _heroController.stop();
       _heroController.value = .5;
     }
-    if (_initialized) return;
-    final unlocked = AppScope.of(context).session1RushUnlocked;
-    _selectedLevel = unlocked.clamp(1, 3).toInt();
-    _acceleration = 0;
-    _velocity = _level.initialVelocity;
-    _initialized = true;
   }
 
   @override
   void dispose() {
-    _gameTimer?.cancel();
     _heroController.dispose();
     _rushScroll.dispose();
+    _levelScroll.dispose();
     super.dispose();
   }
 
-  void _selectLevel(int level) {
-    final state = AppScope.of(context);
-    if (_running || level > state.session1RushUnlocked) return;
-    setState(() {
-      _selectedLevel = level;
-      _acceleration = 0;
-      _elapsed = 0;
-      _velocity = _level.initialVelocity;
-      _won = null;
-      _runScore = 0;
-      _hint = _levelQuestion(level);
+  void _scrollLevelTo(double offset) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_levelScroll.hasClients) return;
+      final duration = AppScope.of(context).animation
+          ? const Duration(milliseconds: 220)
+          : Duration.zero;
+      _levelScroll.animateTo(offset,
+          duration: duration, curve: Curves.easeOutCubic);
+    });
+  }
+
+  void _scrollToTop() => _scrollLevelTo(0);
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_levelScroll.hasClients) return;
+      final duration = AppScope.of(context).animation
+          ? const Duration(milliseconds: 220)
+          : Duration.zero;
+      _levelScroll.animateTo(_levelScroll.position.maxScrollExtent,
+          duration: duration, curve: Curves.easeOutCubic);
     });
   }
 
   void _openLevel(int level) {
     final state = AppScope.of(context);
-    if (_running || level > state.session1RushUnlocked) return;
-    _selectLevel(level);
-    setState(() => _showLevel = true);
+    if (level > state.session1RushUnlocked) return;
+    state.click();
+    setState(() {
+      _selectedLevel = level;
+      _showLevel = true;
+      _questionIndex = 0;
+      _selectedOption = null;
+      _answered = false;
+      _levelCorrect = 0;
+      _levelFinished = false;
+      _levelAnswers =
+          List<int?>.filled(_rushLevels[level - 1].questions.length, null);
+    });
+    _scrollToTop();
   }
 
   void _backToLevels() {
-    _gameTimer?.cancel();
+    AppScope.of(context).click();
     setState(() {
-      _running = false;
-      _won = null;
       _showLevel = false;
+      _questionIndex = 0;
+      _selectedOption = null;
+      _answered = false;
+      _levelCorrect = 0;
+      _levelFinished = false;
+      _levelAnswers = [];
     });
   }
 
-  void _startLevel() {
+  void _selectOption(int option) {
+    if (_answered || _levelFinished) return;
+    AppScope.of(context).click();
+    setState(() {
+      _selectedOption = option;
+      _answered = true;
+      _levelAnswers[_questionIndex] = option;
+      if (option == _question.answer) _levelCorrect++;
+    });
+    _scrollToBottom();
+  }
+
+  void _nextQuestion() {
+    if (!_answered) return;
+    AppScope.of(context).click();
+    if (_lastQuestion) {
+      _finishLevel();
+      return;
+    }
+    setState(() {
+      _questionIndex++;
+      _selectedOption = null;
+      _answered = false;
+    });
+    _scrollToTop();
+  }
+
+  void _finishLevel() {
+    if (_levelFinished) return;
     final state = AppScope.of(context);
-    if (_running || _selectedLevel > state.session1RushUnlocked) return;
-    state.click();
-    setState(() {
-      _running = true;
-      _won = null;
-      _elapsed = 0;
-      _velocity = _level.initialVelocity;
-      _runScore = 0;
-      _hint =
-          'Watch the speed and adjust acceleration while the bao-bao moves.';
-    });
-    _gameTimer?.cancel();
-    _gameTimer =
-        Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
+    _levelScores[_selectedLevel] = _levelCorrect;
+    state.completeRushLevel(_selectedLevel);
+    if (_selectedLevel == _levelCount) {
+      final totalQuestions = _rushLevels.fold<int>(
+          0, (sum, level) => sum + level.questions.length);
+      var totalCorrect = 0;
+      for (var i = 0; i < _rushLevels.length; i++) {
+        totalCorrect += _levelScores[i + 1] ?? _rushLevels[i].questions.length;
+      }
+      state.recordChallenge(totalCorrect, total: totalQuestions, sessionId: 1);
+    }
+    setState(() => _levelFinished = true);
+    _scrollToTop();
   }
 
-  void _tick() {
-    if (!mounted || !_running) return;
-    const dt = .1;
-    final elapsed = (_elapsed + dt).clamp(0.0, _level.timeLimit.toDouble());
-    final velocity = (_velocity + _acceleration * dt)
-        .clamp(0.0, _level.targetVelocity)
-        .toDouble();
-    // The written acceleration is rounded to two decimals. Treat a result
-    // within one displayed tenth of a m/s as reaching the target.
-    if (velocity >= _level.targetVelocity - 0.1) {
-      final reachedVelocity = _level.targetVelocity;
-      setState(() {
-        _elapsed = elapsed;
-        _velocity = reachedVelocity;
-      });
-      _finishRun(won: true);
+  void _retryLevel() {
+    AppScope.of(context).click();
+    setState(() {
+      _questionIndex = 0;
+      _selectedOption = null;
+      _answered = false;
+      _levelCorrect = 0;
+      _levelFinished = false;
+      _levelAnswers = List<int?>.filled(_level.questions.length, null);
+    });
+    _scrollToTop();
+  }
+
+  void _nextLevel() {
+    if (_selectedLevel >= _levelCount) {
+      _backToLevels();
       return;
     }
-    if (elapsed >= _level.timeLimit) {
-      setState(() {
-        _elapsed = elapsed;
-        _velocity = velocity;
-      });
-      _finishRun(won: false);
-      return;
-    }
-    setState(() {
-      _elapsed = elapsed;
-      _velocity = velocity;
-      final remainingSeconds = _level.timeLimit - elapsed;
-      final needed = remainingSeconds <= 0
-          ? double.infinity
-          : (_level.targetVelocity - velocity) / remainingSeconds;
-      _hint = _acceleration < 0
-          ? 'Negative acceleration is slowing the bao-bao down.'
-          : _acceleration == 0
-              ? 'Zero acceleration keeps the current speed steady.'
-              : _acceleration < needed
-                  ? "You're accelerating too slowly. Increase acceleration."
-                  : 'Good pace. Keep the target in sight!';
-    });
+    _openLevel(_selectedLevel + 1);
   }
-
-  void _finishRun({required bool won}) {
-    _gameTimer?.cancel();
-    if (won) {
-      _runScore = 10;
-      AppScope.of(context).completeRushLevel(_selectedLevel);
-      _hint = _selectedLevel == 3
-          ? 'Acceleration Master! You completed all three levels.'
-          : 'Target reached! +10 points. Great acceleration!';
-    } else {
-      _hint =
-          "TIME'S UP! Final speed: ${fmt(_velocity)} m/s. Review a = (vf − vi) / t, then try again.";
-    }
-    setState(() {
-      _running = false;
-      _won = won;
-    });
-  }
-
-  String _levelQuestion(int level) => switch (level) {
-        1 => 'What is the acceleration?',
-        2 => 'What acceleration should you use?',
-        _ => 'What acceleration will reach the target in time?',
-      };
 
   void _primaryAction() {
-    final state = AppScope.of(context);
-    if (!_showLevel && state.session1RushUnlocked < 4) {
-      _openLevel(state.session1RushUnlocked);
-      return;
-    }
-    if (state.session1RushUnlocked >= 4) {
-      go(context,
-          const IndividualChallengeScreen(sessionId: 1, stageTitle: 'Quiz'));
-      return;
-    }
-    if (_won == true) {
-      _openLevel(state.session1RushUnlocked);
-      return;
-    }
-    _startLevel();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final unlocked = state.session1RushUnlocked;
-    final allComplete = unlocked >= 4;
-    final actionLabel = allComplete
-        ? l10n(context, 'NEXT: SESSION QUIZ', 'SUSUNOD: PAGSUSULIT')
-        : _won == true
-            ? l10n(context, 'NEXT LEVEL', 'SUSUNOD NA ANTAS')
-            : _won == false
-                ? l10n(context, 'RETRY LEVEL', 'ULITIN ANG ANTAS')
-                : l10n(context, 'START LEVEL $_selectedLevel',
-                    'SIMULAN ANG ANTAS $_selectedLevel');
-
-    if (!_showLevel) {
-      return Scaffold(
-        backgroundColor: const Color(0xFF8FD2F2),
-        bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (allComplete)
-            SessionContinueBar(
-              label: actionLabel,
-              enabled: !_running,
-              onTap: _primaryAction,
-            ),
-          const SessionPageNavigationBar(
-            sessionId: 1,
-            currentPage: SessionPage.challenge,
-          ),
-        ]),
-        body: _buildRushHome(context, state, unlocked),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n(context, 'Back to levels', 'Bumalik sa mga antas'),
-          onPressed: _backToLevels,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text(
-            l10n(context, 'LEVEL $_selectedLevel', 'ANTAS $_selectedLevel')),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: Text(_rushTitle(_selectedLevel, state.tagalog),
-                  style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700)),
-            ),
-          ),
-          const SessionHomeButton(),
-        ],
-      ),
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-        SessionContinueBar(
-          label: actionLabel,
-          enabled: !_running,
-          onTap: _primaryAction,
-        ),
-        const SessionPageNavigationBar(
-          sessionId: 1,
-          currentPage: SessionPage.challenge,
-        ),
-      ]),
-      body: _buildLevelDetail(context),
-    );
-  }
-
-  Widget _buildRushHome(BuildContext context, AppState state, int unlocked) {
-    final tagalog = state.tagalog;
-    return ListView(
-      controller: _rushScroll,
-      padding: EdgeInsets.zero,
-      children: [
-        _RushHero(
-          animation: _heroController,
-          progress: '${(unlocked - 1).clamp(0, 3)}/3',
-          subtitle: l10n(context, 'Can you become an Acceleration Master?',
-              'Kaya mo bang maging dalubhasa sa akselerasyon?'),
-          onGear: _showHowToPlay,
-          onBack: () => Navigator.of(context).maybePop(),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
-          child: Column(
-            children: [
-              for (var i = 0; i < _rushLevels.length; i++) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: _RushLevelPill(
-                    number: i + 1,
-                    level: _rushLevels[i],
-                    title: _rushTitle(i + 1, tagalog),
-                    unlocked: i + 1 <= unlocked,
-                    expanded: _openSection == i,
-                    onTap: () => _toggleSection(i),
-                  ),
-                ),
-                if (_openSection == i)
-                  Padding(
-                    key: _levelSectionKeys[i],
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: _RushLevelSection(
-                      number: i + 1,
-                      level: _rushLevels[i],
-                      title: _rushTitle(i + 1, tagalog),
-                      description: tagalog
-                          ? _rushSubtitleTl(i + 1)
-                          : _rushLevels[i].subtitle,
-                      question: _levelQuestion(i + 1),
-                      unlocked: i + 1 <= unlocked,
-                      completed: i + 1 < unlocked,
-                      onStart: () => _openLevel(i + 1),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-      ],
-    );
-  }
-
-  void _toggleSection(int index) {
-    final opening = _openSection != index;
-    setState(() => _openSection = opening ? index : null);
-    if (!opening) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _levelSectionKeys[index].currentContext;
-      if (ctx == null) return;
-      Scrollable.ensureVisible(ctx,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic);
-    });
+    go(context,
+        const IndividualChallengeScreen(sessionId: 1, stageTitle: 'Quiz'));
   }
 
   void _showHowToPlay() {
@@ -2493,8 +3031,8 @@ class _AccelerationRushScreenState extends State<AccelerationRushScreen>
         title: Text(l10n(context, 'How to play', 'Paano laruin')),
         content: Text(l10n(
             context,
-            '1. Pick a level.\n2. Choose the acceleration with the slider.\n3. Tap START LEVEL and reach the target speed before time runs out.\n4. Win the level to unlock the next one.',
-            '1. Pumili ng antas.\n2. Piliin ang akselerasyon gamit ang slider.\n3. Pindutin ang SIMULAN at abutin ang target bago maubos ang oras.\n4. Manalo upang mabuksan ang susunod na antas.')),
+            '1. Pick an unlocked level.\n2. Answer each question.\n3. Finish the level to unlock the next one.\n4. Complete Level 3 to become an Acceleration Master!',
+            '1. Pumili ng bukas na antas.\n2. Sagutin ang bawat tanong.\n3. Tapusin ang antas upang mabuksan ang susunod.\n4. Tapusin ang Antas 3 upang maging Dalubhasa sa Akselerasyon!')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -2505,227 +3043,735 @@ class _AccelerationRushScreenState extends State<AccelerationRushScreen>
     );
   }
 
-  Widget _calculationPanel(BuildContext context) {
-    final change = _level.targetVelocity - _level.initialVelocity;
-    final required = change / _level.timeLimit;
-    final exact = _selectedLevel == 3;
-    return AppCard(
-      color: _level.color.withValues(alpha: .1),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l10n(context, 'ACCELERATION FORMULA', 'PORMULA NG AKSELERASYON'),
-            style: TextStyle(
-                color: _level.color,
-                fontSize: 12,
-                fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        const Text('a = (vf − vi) ÷ t',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 3),
-        Text(
-          'a = (${fmt(_level.targetVelocity)} − ${fmt(_level.initialVelocity)}) ÷ ${_level.timeLimit}',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final tagalog = state.tagalog;
+    final unlocked = state.session1RushUnlocked;
+    final completed = (unlocked - 1).clamp(0, 3);
+    final allComplete = completed >= 3;
+
+    if (!_showLevel) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF8FD2F2),
+        bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (allComplete)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: BigButton(
+                  l10n(context, 'NEXT: SESSION QUIZ', 'SUSUNOD: PAGSUSULIT'),
+                  color: C.orange,
+                  onTap: _primaryAction,
+                ),
+              ),
+            ),
+          const SessionPageNavigationBar(
+            sessionId: 1,
+            currentPage: SessionPage.challenge,
+          ),
+        ]),
+        body: _buildRushHome(context, unlocked, tagalog),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF8FD2F2),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF8FD2F2),
+        foregroundColor: C.navy,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: l10n(context, 'Back to levels', 'Bumalik sa mga antas'),
+          onPressed: _backToLevels,
+          icon: const Icon(Icons.arrow_back_rounded),
         ),
-        Text(
-          'a = ${fmt(change)} ÷ ${_level.timeLimit} ${exact ? '=' : '≈'} ${_rushNumber(required)} m/s²',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+        title: Text(
+            l10n(context, 'LEVEL $_selectedLevel', 'ANTAS $_selectedLevel')),
+        actions: [
+          IconButton(
+            onPressed: _showHowToPlay,
+            icon: const Icon(Icons.help_outline_rounded),
+            tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+          ),
+          const SessionHomeButton(),
+        ],
+      ),
+      bottomNavigationBar: const SessionPageNavigationBar(
+        sessionId: 1,
+        currentPage: SessionPage.challenge,
+      ),
+      body: _levelFinished
+          ? _buildResult(context, tagalog)
+          : _buildQuestion(context, tagalog),
+    );
+  }
+
+  Widget _buildRushHome(BuildContext context, int unlocked, bool tagalog) {
+    final completed = (unlocked - 1).clamp(0, 3);
+    return ListView(
+      controller: _rushScroll,
+      padding: EdgeInsets.zero,
+      children: [
+        _RushHero(
+          animation: _heroController,
+          progress: '$completed/3',
+          subtitle: l10n(context, 'Can you become an Acceleration Master?',
+              'Kaya mo bang maging dalubhasa sa akselerasyon?'),
+          onGear: () => go(context, const SettingsScreen()),
+          onBack: () => Navigator.of(context).maybePop(),
         ),
-        const SizedBox(height: 3),
-        Text(
-          l10n(context, 'Set the acceleration with the game control.',
-              'Itakda ang akselerasyon gamit ang kontrol ng laro.'),
-          style: TextStyle(color: subText(context), fontSize: 11),
+        if (completed >= 3) _RushMasterBanner(tagalog: tagalog),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
+          child: Column(
+            children: [
+              for (var i = 0; i < _rushLevels.length; i++) ...[
+                _RushLevelSection(
+                  number: i + 1,
+                  level: _rushLevels[i],
+                  title: _rushLevels[i].titleFor(tagalog),
+                  description: _rushLevels[i].descriptionFor(tagalog),
+                  question: _rushLevels[i].previewFor(tagalog),
+                  unlocked: i + 1 <= unlocked,
+                  completed: i + 1 < unlocked,
+                  onStart: () => _openLevel(i + 1),
+                ),
+                if (i != _rushLevels.length - 1) const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  Widget _buildQuestion(BuildContext context, bool tagalog) {
+    final level = _level;
+    final question = _question;
+    final total = level.questions.length;
+    final answered = _answered;
+    return ListView(
+      controller: _levelScroll,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+      children: [
+        _RushLevelHeader(
+          level: level,
+          number: _selectedLevel,
+          questionNumber: _questionIndex + 1,
+          total: total,
+          progress: (_questionIndex + (answered ? 1 : 0)) / total,
+          tagalog: tagalog,
+        ),
+        const SizedBox(height: 12),
+        _RushQuestionScene(
+          animation: _heroController,
+          level: level,
+          questionNumber: _questionIndex + 1,
+          total: total,
+        ),
+        const SizedBox(height: 12),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF35E7FF), width: 2),
+            boxShadow: [
+              BoxShadow(
+                  color: level.color.withValues(alpha: .35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                color: level.color,
+                child: Row(children: [
+                  Icon(level.icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        l10n(
+                            context,
+                            'QUESTION ${_questionIndex + 1} OF $total',
+                            'TANONG ${_questionIndex + 1} SA $total'),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .5)),
+                  ),
+                  _RushTag(
+                    text: level.difficultyFor(tagalog),
+                    background: Colors.white.withValues(alpha: .2),
+                    foreground: Colors.white,
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(question.promptFor(tagalog),
+                        style: const TextStyle(
+                            color: C.navy,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w900,
+                            height: 1.3)),
+                    const SizedBox(height: 12),
+                    for (var i = 0;
+                        i < question.optionsFor(tagalog).length;
+                        i++) ...[
+                      _optionTile(context, i, question, tagalog, level.color),
+                      if (i != question.optionsFor(tagalog).length - 1)
+                        const SizedBox(height: 8),
+                    ],
+                    if (answered) ...[
+                      const SizedBox(height: 12),
+                      _feedback(context, question, tagalog),
+                      const SizedBox(height: 12),
+                      BigButton(
+                        _lastQuestion
+                            ? l10n(context, 'FINISH LEVEL', 'TAPUSIN ANG ANTAS')
+                            : l10n(
+                                context, 'NEXT QUESTION', 'SUSUNOD NA TANONG'),
+                        color: level.color,
+                        onTap: _nextQuestion,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _optionTile(BuildContext context, int option, _RushQuestion question,
+      bool tagalog, Color color) {
+    final selected = _selectedOption == option;
+    final isCorrect = option == question.answer;
+    final showResult = _answered;
+    final wrongSelected = showResult && selected && !isCorrect;
+    final background = !showResult
+        ? (selected ? color : color.withValues(alpha: .08))
+        : isCorrect
+            ? C.answerGreen
+            : wrongSelected
+                ? C.answerRed
+                : Colors.white;
+    final foreground = (showResult && (isCorrect || wrongSelected)) ||
+            (!showResult && selected)
+        ? Colors.white
+        : C.navy;
+    final border = !showResult
+        ? (selected ? color : color.withValues(alpha: .35))
+        : isCorrect
+            ? C.answerGreen
+            : wrongSelected
+                ? C.answerRed
+                : const Color(0xFFD8E2EC);
+    final badgeFilled = (showResult && (isCorrect || wrongSelected)) ||
+        (!showResult && selected);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _answered ? null : () => _selectOption(option),
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: AppScope.of(context).animation
+              ? const Duration(milliseconds: 180)
+              : Duration.zero,
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: border,
+              width: selected || (showResult && (isCorrect || wrongSelected))
+                  ? 2
+                  : 1.2,
+            ),
+          ),
+          child: Row(children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: badgeFilled
+                    ? Colors.white.withValues(alpha: .22)
+                    : Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Text(String.fromCharCode(65 + option),
+                  style: TextStyle(
+                      color: badgeFilled ? Colors.white : color,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(question.optionsFor(tagalog)[option],
+                  style: TextStyle(
+                      color: foreground,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2)),
+            ),
+            if (showResult && isCorrect)
+              const Icon(Icons.check_circle_rounded,
+                  color: Colors.white, size: 20),
+            if (wrongSelected)
+              const Icon(Icons.cancel_rounded, color: Colors.white, size: 20),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _feedback(BuildContext context, _RushQuestion question, bool tagalog) {
+    final correct = _selectedOption == question.answer;
+    final color = correct ? C.green : C.red;
+    final correctAnswer =
+        '${String.fromCharCode(65 + question.answer)}. ${question.optionsFor(tagalog)[question.answer]}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .45)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(correct ? Icons.check_circle_rounded : Icons.info_rounded,
+            color: color, size: 21),
+        const SizedBox(width: 8),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                correct
+                    ? l10n(context, 'CORRECT!', 'TAMA!')
+                    : l10n(context, 'NOT QUITE.', 'HINDI TAMA.'),
+                style: TextStyle(
+                    color: color, fontSize: 13.5, fontWeight: FontWeight.w900)),
+            if (!correct) ...[
+              const SizedBox(height: 2),
+              Text(
+                  l10n(context, 'Correct answer: $correctAnswer',
+                      'Tamang sagot: $correctAnswer'),
+                  style: TextStyle(
+                      color: color, fontSize: 12, fontWeight: FontWeight.w800)),
+            ],
+            const SizedBox(height: 3),
+            Text(question.whyFor(tagalog),
+                style: TextStyle(
+                    color: C.navy.withValues(alpha: .82),
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600)),
+          ]),
         ),
       ]),
     );
   }
 
-  Widget _buildLevelDetail(BuildContext context) {
-    final tagalog = AppScope.of(context).tagalog;
-    final liveVelocity = _velocity;
-    final remaining =
-        (_level.timeLimit - _elapsed).ceil().clamp(0, _level.timeLimit);
-    final estimatedFinal = _velocity + _acceleration * remaining;
+  Widget _buildResult(BuildContext context, bool tagalog) {
+    final level = _level;
+    final state = AppScope.of(context);
+    final progress = (state.session1RushUnlocked - 1).clamp(0, 3);
+    final master = _selectedLevel == 3 && progress >= 3;
+    final total = level.questions.length;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      controller: _levelScroll,
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
       children: [
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: C.navy,
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: master
+                  ? [const Color(0xFF7B4DDB), const Color(0xFF1E88E5)]
+                  : [level.color, Color.lerp(level.color, Colors.black, .24)!],
+            ),
+            border: Border.all(color: const Color(0xFF35E7FF), width: 2.5),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFF35E7FF).withValues(alpha: .45),
+                  blurRadius: 18,
+                  spreadRadius: 1),
+            ],
           ),
-          child: Row(children: [
-            const Icon(Icons.flag_rounded, color: Colors.white, size: 26),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text('${tagalog ? 'ANTAS' : 'LEVEL'} $_selectedLevel',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 19)),
-                  Text(_rushTitle(_selectedLevel, tagalog),
-                      style: const TextStyle(color: Colors.white70)),
-                ])),
+          child: Column(children: [
+            Container(
+              width: 74,
+              height: 74,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .18),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white70, width: 2)),
+              child: Icon(
+                  master ? Icons.emoji_events_rounded : Icons.flag_rounded,
+                  color: C.yellow,
+                  size: 42),
+            ),
+            const SizedBox(height: 12),
             Text(
-                _selectedLevel == 1
-                    ? '🔵'
-                    : _selectedLevel == 2
-                        ? '🟢'
-                        : '🟣',
-                style: const TextStyle(fontSize: 25)),
+                master
+                    ? l10n(context, 'ACCELERATION MASTER!',
+                        'DALUBHASA SA AKSELERASYON!')
+                    : l10n(context, 'LEVEL $_selectedLevel COMPLETE!',
+                        'TAPOS NA ANG ANTAS $_selectedLevel!'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1)),
+            const SizedBox(height: 6),
+            Text(
+                master
+                    ? l10n(context, 'You completed all three levels!',
+                        'Natapos mo ang lahat ng tatlong antas!')
+                    : l10n(
+                        context,
+                        'Level ${_selectedLevel + 1} is now unlocked.',
+                        'Bukas na ang Antas ${_selectedLevel + 1}.'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999)),
+              child: Text('$_levelCorrect / $total',
+                  style: TextStyle(
+                      color: level.color,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < total; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Icon(
+                      _levelAnswers.length > i &&
+                              _levelAnswers[i] == level.questions[i].answer
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: _levelAnswers.length > i &&
+                              _levelAnswers[i] == level.questions[i].answer
+                          ? C.yellow
+                          : Colors.white54,
+                      size: 30),
+                ),
+            ]),
+            const SizedBox(height: 10),
+            Text(
+                l10n(context, 'Your Progress: $progress/3',
+                    'Iyong Pag-unlad: $progress/3'),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900)),
           ]),
         ),
         const SizedBox(height: 12),
-        AppCard(
-          color: _level.color.withValues(alpha: .1),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(Icons.track_changes_rounded, color: _level.color),
-              const SizedBox(width: 7),
-              Text(l10n(context, 'CHALLENGE', 'HAMON'),
-                  style: const TextStyle(fontWeight: FontWeight.bold))
-            ]),
-            const SizedBox(height: 5),
-            Text(
-                '${_levelQuestion(_selectedLevel)} ${fmt(_level.initialVelocity)} m/s → ${fmt(_level.targetVelocity)} m/s',
-                style: TextStyle(color: subText(context))),
-            const SizedBox(height: 4),
-            Text('Time limit: ${_level.timeLimit} seconds',
-                style: TextStyle(color: subText(context), fontSize: 12)),
-          ]),
-        ),
-        const SizedBox(height: 10),
         Row(children: [
           _RushStat(
-              label: l10n(context, 'TIME LEFT', 'NATITIRANG ORAS'),
-              value: '$remaining s'),
+              label: l10n(context, 'QUESTIONS', 'MGA TANONG'), value: '$total'),
           _RushStat(
-              label: l10n(context, 'START', 'SIMULA'),
-              value: '${fmt(_level.initialVelocity)} m/s'),
+              label: l10n(context, 'CORRECT', 'TAMA'), value: '$_levelCorrect'),
           _RushStat(
-              label: l10n(context, 'TARGET', 'TARGET'),
-              value: '${fmt(_level.targetVelocity)} m/s'),
+              label: l10n(context, 'PROGRESS', 'PAG-UNLAD'),
+              value: '$progress/3'),
         ]),
-        const SizedBox(height: 10),
-        _calculationPanel(context),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final p = AppScope.of(context).animation
-                ? (_elapsed / _level.timeLimit).clamp(0.0, 1.0)
-                : 0.0;
-            final left = 8 + (constraints.maxWidth - 104) * p;
-            return Container(
-              height: 126,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xff91d2f3), Color(0xffd9f0ff)])),
-              child: Stack(children: [
-                const Positioned.fill(
-                    child: CustomPaint(painter: _RushCityPainter())),
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 38,
-                    child: Container(color: const Color(0xff394454))),
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 17,
-                    height: 3,
-                    child: Container(color: Colors.white70)),
-                Positioned(
-                    left: left,
-                    bottom: 22,
-                    child: VehicleWidget(
-                        type: VehicleType.autoRickshaw,
-                        width: 96,
-                        spin: p * 16)),
-                Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Text('${fmt(liveVelocity)} m/s',
-                        style: const TextStyle(fontWeight: FontWeight.bold))),
-              ]),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        AppCard(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                l10n(
-                    context, 'ACCELERATION CONTROL', 'KONTROL NG AKSELERASYON'),
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text('${_rushNumber(_acceleration)} m/s²',
-                style: TextStyle(
-                    color: _level.color,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold)),
-            Slider(
-              value: _acceleration.clamp(-5.0, 5.0).toDouble(),
-              min: -5,
-              max: 5,
-              divisions: 1000,
-              onChanged: (value) => setState(() {
-                _acceleration = value;
-                _won = null;
-                if (_running) {
-                  _hint = 'Acceleration changed to ${fmt(value)} m/s².';
-                }
-              }),
-            ),
-            Text(
-                l10n(
-                    context,
-                    'Current: ${fmt(liveVelocity)} m/s   •   Target: ${fmt(_level.targetVelocity)} m/s   •   Score: $_runScore',
-                    'Kasalukuyan: ${fmt(liveVelocity)} m/s   •   Target: ${fmt(_level.targetVelocity)} m/s   •   Puntos: $_runScore'),
-                style: TextStyle(color: subText(context))),
-            const SizedBox(height: 6),
-            Text(
-                'Predicted after ${_level.timeLimit} s: ${fmt(estimatedFinal)} m/s',
-                style: TextStyle(color: subText(context))),
-          ]),
-        ),
-        if (_won != null) ...[
-          const SizedBox(height: 10),
-          AppCard(
-            color: (_won! ? C.green : C.orange).withValues(alpha: .15),
-            child: Text(
-                _won!
-                    ? l10n(
-                        context,
-                        _selectedLevel == 3
-                            ? 'TARGET REACHED! Acceleration Master! +10 points'
-                            : 'TARGET REACHED! +10 points',
-                        _selectedLevel == 3
-                            ? 'NAABOT ANG TARGET! Acceleration Master! +10 puntos'
-                            : 'NAABOT ANG TARGET! +10 puntos')
-                    : l10n(
-                        context,
-                        "TIME'S UP! Final speed ${fmt(_velocity)} m/s of ${fmt(_level.targetVelocity)} m/s. Review the formula and retry.",
-                        'UBOS NA ANG ORAS! Huling bilis: ${fmt(_velocity)} m/s sa target na ${fmt(_level.targetVelocity)} m/s. Balikan ang pormula at subukan muli.'),
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: _won! ? C.green : C.orange)),
+        const SizedBox(height: 14),
+        if (!master)
+          BigButton(
+            l10n(context, 'NEXT LEVEL', 'SUSUNOD NA ANTAS'),
+            color: C.green,
+            onTap: _nextLevel,
           ),
-        ],
-        const SizedBox(height: 10),
-        Text(_hint, style: TextStyle(color: subText(context))),
+        if (!master) const SizedBox(height: 8),
+        BigButton(
+          l10n(context, 'TRY AGAIN', 'SUBUKAN MULI'),
+          color: level.color,
+          onTap: _retryLevel,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _backToLevels,
+          icon: const Icon(Icons.grid_view_rounded, size: 20),
+          label: Text(l10n(context, 'BACK TO LEVELS', 'BUMALIK SA MGA ANTAS'),
+              style: const TextStyle(fontWeight: FontWeight.w900)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: C.navy,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            side: const BorderSide(color: C.navy, width: 1.5),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
       ],
     );
   }
+}
+
+class _RushMasterBanner extends StatelessWidget {
+  final bool tagalog;
+  const _RushMasterBanner({required this.tagalog});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              colors: [Color(0xFF7B4DDB), Color(0xFF1E88E5)]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF35E7FF), width: 2),
+          boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF35E7FF).withValues(alpha: .4),
+                blurRadius: 16)
+          ],
+        ),
+        child: Row(children: [
+          const Text('🏆', style: TextStyle(fontSize: 38)),
+          const SizedBox(width: 12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  l10n(context, 'ACCELERATION MASTER!',
+                      'DALUBHASA SA AKSELERASYON!'),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(
+                  l10n(context, 'All three levels complete — 3/3 progress.',
+                      'Tapos na ang lahat ng tatlong antas — 3/3 ang pag-unlad.'),
+                  style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
+      );
+}
+
+class _RushLevelHeader extends StatelessWidget {
+  final _RushLevel level;
+  final int number;
+  final int questionNumber;
+  final int total;
+  final double progress;
+  final bool tagalog;
+  const _RushLevelHeader({
+    required this.level,
+    required this.number,
+    required this.questionNumber,
+    required this.total,
+    required this.progress,
+    required this.tagalog,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(colors: [
+            level.color,
+            Color.lerp(level.color, Colors.black, .22)!
+          ]),
+          border: Border.all(color: const Color(0xFF35E7FF), width: 2),
+          boxShadow: [
+            BoxShadow(
+                color: const Color(0xFF35E7FF).withValues(alpha: .35),
+                blurRadius: 14,
+                offset: const Offset(0, 5))
+          ],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
+              child: Text('$number',
+                  style: TextStyle(
+                      color: level.color,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n(context, 'LEVEL $number', 'ANTAS $number'),
+                        style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 9.5,
+                            letterSpacing: 1,
+                            fontWeight: FontWeight.w900)),
+                    Text(level.titleFor(tagalog),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1)),
+                  ]),
+            ),
+            _RushTag(
+              text: level.difficultyFor(tagalog),
+              background: Colors.white.withValues(alpha: .2),
+              foreground: Colors.white,
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Text(
+                l10n(context, 'QUESTION $questionNumber OF $total',
+                    'TANONG $questionNumber SA $total'),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900)),
+            const Spacer(),
+            Text('${(progress * 100).round()}%',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 5),
+          AnimatedBar(value: progress, color: Colors.white, height: 8),
+        ]),
+      );
+}
+
+class _RushQuestionScene extends StatelessWidget {
+  final Animation<double> animation;
+  final _RushLevel level;
+  final int questionNumber;
+  final int total;
+  const _RushQuestionScene({
+    required this.animation,
+    required this.level,
+    required this.questionNumber,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 126,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF35E7FF), width: 2),
+          boxShadow: [
+            BoxShadow(
+                color: level.color.withValues(alpha: .3),
+                blurRadius: 12,
+                offset: const Offset(0, 4))
+          ],
+          gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF3FA9DE), Color(0xFFD9F0FF)]),
+        ),
+        child: Stack(children: [
+          const Positioned.fill(
+              child: CustomPaint(painter: _RushCityPainter())),
+          const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 36,
+              child: ColoredBox(color: Color(0xFF394454))),
+          const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              height: 3,
+              child: ColoredBox(color: Color(0xCCFFFFFF))),
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 14,
+            height: 62,
+            child: AnimatedBuilder(
+              animation: animation,
+              builder: (context, _) => Align(
+                alignment: Alignment(-1 + 2 * animation.value, 1),
+                child: const VehicleWidget(
+                    type: VehicleType.autoRickshaw, width: 78, spin: 4),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 8,
+            child: _RushTag(
+              text: l10n(context, 'RUSH $questionNumber/$total',
+                  'BILIS $questionNumber/$total'),
+              background: const Color(0xFF0B1F4B).withValues(alpha: .9),
+              foreground: Colors.white,
+            ),
+          ),
+        ]),
+      );
+}
+
+class _RushTag extends StatelessWidget {
+  final String text;
+  final Color background;
+  final Color foreground;
+  const _RushTag({
+    required this.text,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+            color: background, borderRadius: BorderRadius.circular(999)),
+        child: Text(text,
+            style: TextStyle(
+                color: foreground,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .4)),
+      );
 }
 
 class _RushHero extends StatelessWidget {
@@ -2831,7 +3877,7 @@ class _RushHero extends StatelessWidget {
                                     'IYONG PAG-UNLAD'),
                                 style: const TextStyle(
                                     color: Colors.white70,
-                                    fontSize: 7.5,
+                                    fontSize: 8.5,
                                     letterSpacing: .3,
                                     fontWeight: FontWeight.w800)),
                             Text(progress,
@@ -2958,91 +4004,6 @@ class _RushOutlineText extends StatelessWidget {
       );
 }
 
-class _RushLevelPill extends StatelessWidget {
-  final int number;
-  final _RushLevel level;
-  final String title;
-  final bool unlocked;
-  final bool expanded;
-  final VoidCallback onTap;
-  const _RushLevelPill(
-      {required this.number,
-      required this.level,
-      required this.title,
-      required this.unlocked,
-      required this.expanded,
-      required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = unlocked ? level.color : const Color(0xFF6E7B8B);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-                colors: [color, Color.lerp(color, Colors.white, .2)!]),
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(
-                  color: color.withValues(alpha: .35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4)),
-            ],
-          ),
-          child: Row(children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
-              child: Text('$number',
-                  style: TextStyle(
-                      color: color, fontSize: 17, fontWeight: FontWeight.w900)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(l10n(context, 'LEVEL $number', 'ANTAS $number'),
-                        style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 9.5,
-                            letterSpacing: .9,
-                            fontWeight: FontWeight.w900)),
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            height: 1.15,
-                            fontWeight: FontWeight.w900)),
-                  ]),
-            ),
-            Icon(
-                unlocked
-                    ? (expanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded)
-                    : Icons.lock_rounded,
-                color: Colors.white,
-                size: 24),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 class _RushLevelSection extends StatelessWidget {
   final int number;
   final _RushLevel level;
@@ -3064,17 +4025,23 @@ class _RushLevelSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = isDark(context);
+    final tagalog = AppScope.of(context).tagalog;
     final color = level.color;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: dark ? C.navy : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: .55), width: 2),
+        border: Border.all(
+            color: unlocked
+                ? const Color(0xFF35E7FF)
+                : color.withValues(alpha: .35),
+            width: 2),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withValues(alpha: .08),
+              color: unlocked
+                  ? const Color(0xFF35E7FF).withValues(alpha: .3)
+                  : Colors.black.withValues(alpha: .08),
               blurRadius: 12,
               offset: const Offset(0, 5)),
         ],
@@ -3119,7 +4086,7 @@ class _RushLevelSection extends StatelessWidget {
                             fontWeight: FontWeight.w900)),
                   ]),
             ),
-            for (var s = 0; s < 3; s++)
+            for (var s = 0; s < level.questions.length; s++)
               Icon(completed ? Icons.star_rounded : Icons.star_outline_rounded,
                   color: completed ? C.yellow : Colors.white70, size: 16),
           ]),
@@ -3151,29 +4118,33 @@ class _RushLevelSection extends StatelessWidget {
                               fontWeight: FontWeight.w900)),
                       const SizedBox(height: 1),
                       Text(description,
-                          style: TextStyle(
+                          style: const TextStyle(
                               fontSize: 12.5,
                               height: 1.25,
                               fontWeight: FontWeight.w700,
-                              color: dark ? Colors.white : C.navy)),
+                              color: C.navy)),
                     ]),
               ),
             ]),
             const SizedBox(height: 10),
             Row(children: [
               _RushInfoTile(
-                  label: l10n(context, 'TOTAL TIME', 'KABUUANG ORAS'),
-                  value: '${level.timeLimit} s',
+                  label: l10n(context, 'QUESTIONS', 'MGA TANONG'),
+                  value: '${level.questions.length}',
                   color: color),
               const SizedBox(width: 8),
               _RushInfoTile(
-                  label: l10n(context, 'STARS', 'MGA BITUIN'),
-                  value: completed ? '3/3' : '0/3',
+                  label: l10n(context, 'DIFFICULTY', 'KAHIRAPAN'),
+                  value: level.difficultyFor(tagalog),
                   color: color),
               const SizedBox(width: 8),
               _RushInfoTile(
-                  label: l10n(context, 'CONTROL', 'KONTROL'),
-                  value: '1–5',
+                  label: l10n(context, 'STATUS', 'ESTADO'),
+                  value: completed
+                      ? l10n(context, 'DONE', 'TAPOS')
+                      : unlocked
+                          ? l10n(context, 'OPEN', 'BUKAS')
+                          : l10n(context, 'LOCKED', 'NAKA-LOCK'),
                   color: color),
             ]),
             const SizedBox(height: 10),
@@ -3181,7 +4152,7 @@ class _RushLevelSection extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                  color: C.yellow.withValues(alpha: dark ? .12 : .2),
+                  color: C.yellow.withValues(alpha: .2),
                   borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
                 const Icon(Icons.help_rounded, size: 17, color: C.orange),
@@ -3189,7 +4160,9 @@ class _RushLevelSection extends StatelessWidget {
                 Expanded(
                   child: Text(question,
                       style: const TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          color: C.navy,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700)),
                 ),
               ]),
             ),
@@ -3200,14 +4173,21 @@ class _RushLevelSection extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: unlocked ? onStart : null,
                 icon: Icon(
-                    unlocked ? Icons.play_arrow_rounded : Icons.lock_rounded,
+                    unlocked
+                        ? (completed
+                            ? Icons.replay_rounded
+                            : Icons.play_arrow_rounded)
+                        : Icons.lock_rounded,
                     size: 20),
                 label: Text(
-                    unlocked
-                        ? l10n(context, 'START LEVEL $number',
-                            'SIMULAN ANG ANTAS $number')
-                        : l10n(context, 'FINISH LEVEL ${number - 1} FIRST',
-                            'TAPUSIN MUNA ANG ANTAS ${number - 1}'),
+                    !unlocked
+                        ? l10n(context, 'FINISH LEVEL ${number - 1} FIRST',
+                            'TAPUSIN MUNA ANG ANTAS ${number - 1}')
+                        : completed
+                            ? l10n(context, 'REPLAY LEVEL $number',
+                                'ULITIN ANG ANTAS $number')
+                            : l10n(context, 'START LEVEL $number',
+                                'SIMULAN ANG ANTAS $number'),
                     style: const TextStyle(
                         fontSize: 13,
                         letterSpacing: .4,
@@ -3273,13 +4253,13 @@ class _RushMiniScene extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               _RushSpeedChip(
-                  label: 'TARGET',
-                  value: '${fmt(level.targetVelocity)} m/s',
+                  label: l10n(context, 'QUESTIONS', 'TANONG'),
+                  value: '${level.questions.length}',
                   color: C.green),
               const SizedBox(height: 4),
               _RushSpeedChip(
-                  label: 'START',
-                  value: '${fmt(level.initialVelocity)} m/s',
+                  label: l10n(context, 'LEVEL', 'ANTAS'),
+                  value: level.difficultyFor(AppScope.of(context).tagalog),
                   color: level.color),
             ]),
           ),
@@ -3397,28 +4377,29 @@ class _RushStat extends StatelessWidget {
       );
 }
 
-String _rushSubtitleTl(int level) => switch (level) {
-      1 => 'Paandarin ang bao-bao mula sa paghinto.',
-      2 => 'Abutin ang target mula sa umaandar nang sasakyan.',
-      _ => 'Pumili ng tiyak na akselerasyon upang maabot ang target.',
-    };
-
-String _rushTitle(int level, bool tagalog) => !tagalog
-    ? _rushLevels[level - 1].title
-    : switch (level) {
-        1 => 'Pagsisimula ng Galaw',
-        2 => 'Pagbabago ng Bilis',
-        _ => 'Dalubhasa sa Akselerasyon',
-      };
-
 class _RushCityPainter extends CustomPainter {
   const _RushCityPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..style = PaintingStyle.fill;
-    paint.color = const Color(0x22355f83);
-    canvas.drawCircle(Offset(size.width * .84, size.height * .23), 19, paint);
+    final sun = Offset(size.width * .84, size.height * .22);
+    final sunRadius = math.min(17.0, size.height * .15);
+    paint.color = const Color(0xFFFFD54F);
+    canvas.drawCircle(sun, sunRadius, paint);
+    final rayPaint = Paint()
+      ..color = const Color(0x88FFD54F)
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      canvas.drawLine(
+          Offset(sun.dx + math.cos(angle) * (sunRadius + 3),
+              sun.dy + math.sin(angle) * (sunRadius + 3)),
+          Offset(sun.dx + math.cos(angle) * (sunRadius + 10),
+              sun.dy + math.sin(angle) * (sunRadius + 10)),
+          rayPaint);
+    }
     final buildings = <Rect>[
       Rect.fromLTWH(size.width * .02, size.height * .31, 27, size.height * .37),
       Rect.fromLTWH(size.width * .14, size.height * .18, 34, size.height * .5),
@@ -3442,10 +4423,61 @@ class _RushCityPainter extends CustomPainter {
         }
       }
     }
+
+    // Philippine flag on the tall center building.
+    final flagX = size.width * .47 + 9;
+    final flagTop = math.max(4.0, size.height * .12 - 13);
+    final polePaint = Paint()
+      ..color = const Color(0xFF4A5568)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+        Offset(flagX, flagTop), Offset(flagX, flagTop + 19), polePaint);
+    paint.color = const Color(0xFF1E4FA3);
+    canvas.drawRect(Rect.fromLTWH(flagX, flagTop, 18, 5), paint);
+    paint.color = const Color(0xFFD64545);
+    canvas.drawRect(Rect.fromLTWH(flagX, flagTop + 5, 18, 5), paint);
+    final flagTriangle = Path()
+      ..moveTo(flagX, flagTop)
+      ..lineTo(flagX + 9, flagTop + 5)
+      ..lineTo(flagX, flagTop + 10)
+      ..close();
+    paint.color = Colors.white;
+    canvas.drawPath(flagTriangle, paint);
+    paint.color = const Color(0xFFFFD54F);
+    canvas.drawCircle(Offset(flagX + 3, flagTop + 5), 1.6, paint);
+
     paint.color = const Color(0xff4eaf68);
     canvas.drawRect(
         Rect.fromLTWH(0, size.height * .67, size.width, size.height * .08),
         paint);
+
+    // Palm trees along the city street.
+    void palm(double x, double baseY, double height) {
+      final trunkPaint = Paint()
+        ..color = const Color(0xFF7A5230)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+          Offset(x, baseY), Offset(x + 3, baseY - height), trunkPaint);
+      final leafPaint = Paint()
+        ..color = const Color(0xFF3F9B4A)
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round;
+      final top = Offset(x + 3, baseY - height);
+      for (var i = 0; i < 5; i++) {
+        final angle = -math.pi / 2 + (i - 2) * .48;
+        canvas.drawLine(
+            top,
+            Offset(
+                top.dx + math.cos(angle) * 11, top.dy + math.sin(angle) * 11),
+            leafPaint);
+      }
+    }
+
+    palm(size.width * .08, size.height * .67, 18);
+    palm(size.width * .91, size.height * .67, 15);
+
     paint.color = const Color(0xff293746);
     canvas.drawRect(
         Rect.fromLTWH(0, size.height * .75, size.width, size.height * .25),
@@ -3478,9 +4510,9 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
   static const List<String> _categories = [
     'SPEED',
     'VELOCITY',
-    'VELOCITY',
-    'VELOCITY',
     'DIRECTION',
+    'VELOCITY',
+    'VELOCITY',
   ];
 
   late final List<Quiz> _questions;
@@ -3577,10 +4609,6 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
     AppScope.of(context).click();
     _timer?.cancel();
     final question = _current;
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _picks[_index] = option;
       if (option != question.answer) _wrong.add(question.lessonId);
@@ -3634,9 +4662,14 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
     final q = _questions[_index];
     final pick = _picks.isNotEmpty ? _picks[_index] : null;
     return Scaffold(
-      appBar: AppBar(
-          actions: const [SessionHomeButton()],
-          title: Text(l10n(context, 'Session 2', 'Sesyon 2'))),
+      appBar: AppBar(actions: [
+        IconButton(
+          onPressed: _showHowToPlay,
+          icon: const Icon(Icons.help_outline_rounded),
+          tooltip: l10n(context, 'How to Play', 'Paano Laruin'),
+        ),
+        const SessionHomeButton(),
+      ], title: Text(l10n(context, 'Session 2', 'Sesyon 2'))),
       bottomNavigationBar: SessionPageNavigationBar(
         sessionId: 2,
         currentPage:
@@ -3661,6 +4694,30 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
           ]),
         ),
       ),
+    );
+  }
+
+  void _showHowToPlay() {
+    showHowToPlayDialog(
+      context,
+      title:
+          l10n(context, 'Session 2 · How to Play', 'Sesyon 2 · Paano Laruin'),
+      steps: [
+        l10n(context, 'Read the question and tap one answer.',
+            'Basahin ang tanong at pumili ng isang sagot.'),
+        l10n(
+            context,
+            'You have 30 seconds per question. The timer stops after you answer.',
+            'May 30 segundo bawat tanong. Hihinto ang oras kapag sumagot ka.'),
+        l10n(context, 'A correct answer gives +10 points.',
+            'Ang tamang sagot ay +10 puntos.'),
+        l10n(context, 'Answer all 5 questions to finish the quiz.',
+            'Sagutin ang lahat ng 5 tanong upang matapos ang quiz.'),
+      ],
+      example: l10n(
+          context,
+          'Example: 20 m/s east and 20 m/s west have the same speed but different velocity.',
+          'Halimbawa: 20 m/s silangan at 20 m/s kanluran ay pareho ang speed pero magkaiba ang velocity.'),
     );
   }
 
@@ -3738,6 +4795,7 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
             'Sagutin nang tama ang 5 na multiple-choice na tanong. May 10 puntos sa bawat tamang sagot at agarang pabalik!'),
         startLabel: l10n(context, 'START QUIZ!', 'SIMULAN ANG QUIZ!'),
         onStart: _start,
+        onHowToPlay: _showHowToPlay,
         stats: [
           l10n(context, '5 QUESTIONS', 'MGA TANONG'),
           l10n(context, '30 SEC EACH', '30 SEGUNDO'),
@@ -3826,7 +4884,8 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
                               : pick == -1
                                   ? l10n(context, "TIME'S UP!",
                                       'UBOS NA ANG ORAS!')
-                                  : l10n(context, 'WRONG', 'MALI!'),
+                                  : l10n(
+                                      context, 'TRY AGAIN!', 'SUBUKAN ULIT!'),
                           style: TextStyle(
                               color: correct
                                   ? const Color(0xFF1B7A4B)
@@ -3834,19 +4893,21 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
                               fontSize: 14.5,
                               fontWeight: FontWeight.w900)),
                       const Spacer(),
-                      if (correct)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: C.green,
-                              borderRadius: BorderRadius.circular(8)),
-                          child: Text(l10n(context, '+10 POINTS', '+10 PUNTOS'),
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900)),
-                        ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                            color: correct ? C.green : C.red,
+                            borderRadius: BorderRadius.circular(8)),
+                        child: Text(
+                            correct
+                                ? l10n(context, '+10 POINTS', '+10 PUNTOS')
+                                : l10n(context, '0 POINTS', '0 PUNTOS'),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900)),
+                      ),
                     ]),
                     const SizedBox(height: 7),
                     Text(q.whyFor(tagalog),
@@ -3938,8 +4999,8 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
         onTap: () => _choose(i),
         borderRadius: BorderRadius.circular(13),
         child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Row(children: [
             Container(
               width: 30,
@@ -3959,8 +5020,6 @@ class _SessionTwoQuizScreenState extends State<SessionTwoQuizScreen>
             const SizedBox(width: 11),
             Expanded(
               child: Text(q.optionsFor(tagalog)[i],
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: fg, fontSize: 14, fontWeight: FontWeight.w700)),
             ),
@@ -4301,10 +5360,6 @@ class _SessionThreeQuizScreenState extends State<SessionThreeQuizScreen>
     if (_picks[_index] != null || _finished) return;
     AppScope.of(context).click();
     final question = _current;
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _picks[_index] = option;
       if (option != question.answer) _wrong.add(question.lessonId);
@@ -4572,18 +5627,17 @@ class _SessionThreeQuizScreenState extends State<SessionThreeQuizScreen>
     final isAnswer = i == q.answer;
     final isPick = pick == i;
     final bg = !answered
-        ? const Color(0xFFFFC94B)
+        ? C.amber
         : isAnswer
-            ? const Color(0xFF7BC67E)
+            ? C.answerGreen
             : isPick
-                ? const Color(0xFFEF6A6E)
-                : const Color(0xFFFFC94B).withValues(alpha: .4);
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
     final fg = !answered
         ? C.navy
         : (isAnswer || isPick)
             ? Colors.white
             : C.navy.withValues(alpha: .55);
-    final badge = const [C.red, C.orange, C.green, C.blue][i];
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(16),
@@ -4598,10 +5652,11 @@ class _SessionThreeQuizScreenState extends State<SessionThreeQuizScreen>
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: Text(String.fromCharCode(65 + i),
                   style: const TextStyle(
-                      color: Colors.white,
+                      color: C.navy,
                       fontSize: 15,
                       fontWeight: FontWeight.w900)),
             ),
@@ -5018,10 +6073,6 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
     AppScope.of(context).click();
     _timer?.cancel();
     final question = _current;
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _picks[_index] = option;
       if (option != question.answer) _wrong.add(question.lessonId);
@@ -5097,12 +6148,12 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
     return ListView(padding: const EdgeInsets.all(16), children: [
       const SizedBox(height: 4),
       ChallengeIntroCard(
-        title: l10n(context, 'QUIZ: Acceleration Formula',
-            'QUIZ: Pormula ng Akselerasyon'),
+        title: l10n(context, 'QUIZ: Positive Acceleration',
+            'QUIZ: Positibong Akselerasyon'),
         description: l10n(
             context,
-            'Apply the acceleration formula a = (vf − vi) / t. Answer 5 questions. 30 seconds each, 10 points per correct answer.',
-            'Ilapat ang pormula ng akselerasyon a = (vf − vi) / t. Sagutin ang 5 na tanong. 30 segundo bawat isa, 10 puntos kada tamang sagot.'),
+            'Identify positive acceleration and use a = (vf − vi) / t. Answer 5 questions. 30 seconds each, 10 points per correct answer.',
+            'Tukuyin ang positibong akselerasyon at gamitin ang a = (vf − vi) / t. Sagutin ang 5 tanong. 30 segundo bawat isa, 10 puntos kada tamang sagot.'),
         startLabel: l10n(context, 'START QUIZ!', 'SIMULAN ANG QUIZ!'),
         onStart: _start,
         stats: [
@@ -5132,8 +6183,8 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
                     fontWeight: FontWeight.w900)),
             const SizedBox(width: 5),
             Text(
-                l10n(context, 'ACCELERATION FORMULA',
-                    'PORMULA NG AKSELERSASYON'),
+                l10n(context, 'POSITIVE ACCELERATION',
+                    'POSITIBONG AKSELERASYON'),
                 style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -5312,21 +6363,17 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
     final isAnswer = i == q.answer;
     final isPick = pick == i;
     final bg = !answered
-        ? _dark
-            ? const Color(0xFF223052)
-            : const Color(0xFFEAF3FF)
+        ? C.amber
         : isAnswer
-            ? const Color(0xFF7BC67E)
+            ? C.answerGreen
             : isPick
-                ? const Color(0xFFEF6A6E)
-                : _dark
-                    ? const Color(0xFF223052).withValues(alpha: .55)
-                    : const Color(0xFFEAF3FF);
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
     final fg = !answered
-        ? _txt
+        ? C.navy
         : (isAnswer || isPick)
             ? Colors.white
-            : _txt.withValues(alpha: .55);
+            : C.navy.withValues(alpha: .55);
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(12),
@@ -5341,13 +6388,13 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
               width: 29,
               height: 29,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  color: _dark ? const Color(0xFF0E1526) : Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFB9C6DE))),
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: Text(String.fromCharCode(65 + i),
-                  style: TextStyle(
-                      color: fg, fontSize: 13.5, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(
+                      color: C.navy,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900)),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -5478,8 +6525,10 @@ class _SessionFourQuizScreenState extends State<SessionFourQuizScreen>
               Icons.functions_rounded
             ),
             (
-              l10n(context, 'Slowing down gives negative acceleration.',
-                  'Kapag bumabagal, negatibo ang akselerasyon.'),
+              l10n(
+                  context,
+                  'Positive acceleration means velocity increases in the positive direction.',
+                  'Ang positibong akselerasyon ay nangangahulugang tumataas ang velocity sa positibong direksyon.'),
               Icons.speed_rounded
             ),
           ])
@@ -5534,6 +6583,7 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
   int _index = 0;
   List<int?> _picks = <int?>[];
   final List<int> _wrong = <int>[];
+  final List<Quiz> _wrongQuestions = <Quiz>[];
 
   Quiz get _current => _questions[_index];
 
@@ -5560,19 +6610,19 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
         _index = 0;
         _picks = List<int?>.filled(_questions.length, null);
         _wrong.clear();
+        _wrongQuestions.clear();
       });
 
   void _choose(int option) {
     if (_picks[_index] != null || _finished) return;
     AppScope.of(context).click();
     final question = _current;
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _picks[_index] = option;
-      if (option != question.answer) _wrong.add(question.lessonId);
+      if (option != question.answer) {
+        _wrong.add(question.lessonId);
+        _wrongQuestions.add(question);
+      }
     });
   }
 
@@ -5590,6 +6640,7 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
             wrong: List<int>.of(_wrong),
             sessionId: 5,
             stageTitle: 'Quiz',
+            reviewQuestions: List<Quiz>.of(_wrongQuestions),
           ),
         );
         return;
@@ -5665,8 +6716,13 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
             children: [
               TextSpan(
                   text: l10n(context, 'QUIZ: ', 'QUIZ: '),
-                  style: TextStyle(
-                      color: _txt, fontSize: 21, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      shadows: [
+                        Shadow(color: Color(0x66000000), blurRadius: 4),
+                      ])),
               TextSpan(
                   text: l10n(context, 'Positive and Negative Acceleration',
                       'Positibo at Negatibong Akselerasyon'),
@@ -5984,18 +7040,17 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
     final isAnswer = i == q.answer;
     final isPick = pick == i;
     final bg = !answered
-        ? const Color(0xFFFFC94B)
+        ? C.amber
         : isAnswer
-            ? const Color(0xFF7BC67E)
+            ? C.answerGreen
             : isPick
-                ? const Color(0xFFEF6A6E)
-                : const Color(0xFFFFC94B).withValues(alpha: .4);
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
     final fg = !answered
         ? C.navy
         : (isAnswer || isPick)
             ? Colors.white
             : C.navy.withValues(alpha: .55);
-    final badge = const [C.red, C.blue, C.red, C.blue][i];
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(16),
@@ -6010,10 +7065,11 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: Text(String.fromCharCode(65 + i),
                   style: const TextStyle(
-                      color: Colors.white,
+                      color: C.navy,
                       fontSize: 15,
                       fontWeight: FontWeight.w900)),
             ),
@@ -6082,7 +7138,7 @@ class _SessionFiveQuizScreenState extends State<SessionFiveQuizScreen> {
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('v = −4 m/s', style: labelStyle),
-            Text('a = +3 m/s²', style: labelStyle),
+            Text('a = −3 m/s²', style: labelStyle),
           ]),
         ]);
       case 3:
@@ -6274,10 +7330,6 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
     if (_picks[_index] != null || _finished) return;
     AppScope.of(context).click();
     final question = _current;
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _picks[_index] = option;
       if (option != question.answer) _wrong.add(question.lessonId);
@@ -6373,8 +7425,13 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
             children: [
               TextSpan(
                   text: l10n(context, 'QUIZ: ', 'QUIZ: '),
-                  style: TextStyle(
-                      color: _txt, fontSize: 21, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      shadows: [
+                        Shadow(color: Color(0x66000000), blurRadius: 4),
+                      ])),
               TextSpan(
                   text: l10n(context, 'Acceleration Graphs',
                       'Mga Graph ng Akselerasyon'),
@@ -6692,18 +7749,17 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
     final isAnswer = i == q.answer;
     final isPick = pick == i;
     final bg = !answered
-        ? const Color(0xFFFFC94B)
+        ? C.amber
         : isAnswer
-            ? const Color(0xFF7BC67E)
+            ? C.answerGreen
             : isPick
-                ? const Color(0xFFEF6A6E)
-                : const Color(0xFFFFC94B).withValues(alpha: .4);
+                ? C.answerRed
+                : C.amber.withValues(alpha: .35);
     final fg = !answered
         ? C.navy
         : (isAnswer || isPick)
             ? Colors.white
             : C.navy.withValues(alpha: .55);
-    final badge = const [C.red, C.blue, C.red, C.blue][i];
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(16),
@@ -6718,10 +7774,11 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
               child: Text(String.fromCharCode(65 + i),
                   style: const TextStyle(
-                      color: Colors.white,
+                      color: C.navy,
                       fontSize: 15,
                       fontWeight: FontWeight.w900)),
             ),
@@ -6747,23 +7804,29 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
   /// flat (1) or down (2).
   Widget _graphCard(int i) {
     Color line;
-    int mode;
+    double start;
+    double end;
     switch (i) {
       case 0:
         line = const Color(0xFFE23B3B);
-        mode = 0;
+        start = 0;
+        end = 20;
       case 1:
         line = const Color(0xFF35A852);
-        mode = 1;
+        start = 10;
+        end = 10;
       case 2:
         line = const Color(0xFF3D6FB4);
-        mode = 0;
+        start = 10;
+        end = 10;
       case 3:
         line = const Color(0xFF9B5DE5);
-        mode = 1;
+        start = 0;
+        end = 20;
       default:
-        line = const Color(0xFFD9333F);
-        mode = 2;
+        line = const Color(0xFFF2994A);
+        start = 25;
+        end = 5;
     }
     return Container(
       padding: const EdgeInsets.all(6),
@@ -6788,8 +7851,8 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
                     fontWeight: FontWeight.w700)),
           ),
           CustomPaint(
-              size: const Size(150, 74),
-              painter: _QuizGraphPainter(line, mode)),
+              size: const Size(220, 108),
+              painter: _QuizGraphPainter(line, start, end)),
         ]),
         Text(l10n(context, 'Time (s)', 'Oras (s)'),
             style: const TextStyle(
@@ -6801,33 +7864,6 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
   }
 
   Widget _illustration(int i) {
-    Widget child;
-    switch (i) {
-      case 0:
-      case 1:
-        child = _graphCard(i);
-      case 2:
-        child = Row(children: [
-          Expanded(child: _graphCard(i)),
-          const SizedBox(width: 8),
-          const VehicleWidget(
-              type: VehicleType.car, width: 52, color: Color(0xFFDE4B4B)),
-        ]);
-      case 3:
-        child = Row(children: [
-          Expanded(child: _graphCard(i)),
-          const SizedBox(width: 8),
-          const VehicleWidget(
-              type: VehicleType.car, width: 52, color: Color(0xFF3D6FB4)),
-        ]);
-      default:
-        child = Row(children: [
-          Expanded(child: _graphCard(i)),
-          const SizedBox(width: 8),
-          const VehicleWidget(
-              type: VehicleType.car, width: 52, color: Color(0xFFF2C33C)),
-        ]);
-    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
@@ -6837,7 +7873,7 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
           border: Border.all(
               color:
                   _dark ? const Color(0xFF3A4666) : const Color(0xFFD9E3F2))),
-      child: Center(child: child),
+      child: Center(child: _graphCard(i)),
     );
   }
 
@@ -6959,39 +7995,70 @@ class _SessionSixQuizScreenState extends State<SessionSixQuizScreen> {
 /// Tiny velocity–time graph: grey axes and a colored slope line.
 class _QuizGraphPainter extends CustomPainter {
   final Color line;
-  final int mode; // 0 = up, 1 = flat, 2 = down
-  const _QuizGraphPainter(this.line, this.mode);
+  final double startVelocity;
+  final double endVelocity;
+  const _QuizGraphPainter(this.line, this.startVelocity, this.endVelocity);
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    const left = 29.0;
+    const top = 7.0;
+    final right = w - 5;
+    final bottom = h - 20;
+    double x(double t) => left + (t / 5) * (right - left);
+    double y(double velocity) => bottom - (velocity / 30) * (bottom - top);
+    final grid = Paint()
+      ..color = const Color(0xFFD7E0EA)
+      ..strokeWidth = 0.8;
+    for (final t in const [1.0, 2.0, 3.0, 4.0]) {
+      canvas.drawLine(Offset(x(t), top), Offset(x(t), bottom), grid);
+    }
+    for (final velocity in const [5.0, 10.0, 15.0, 20.0, 25.0, 30.0]) {
+      canvas.drawLine(
+          Offset(left, y(velocity)), Offset(right, y(velocity)), grid);
+    }
     final axis = Paint()
       ..color = const Color(0xFF8C99AB)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * .10, h * .02), Offset(w * .10, h * .88), axis);
-    canvas.drawLine(Offset(w * .05, h * .88), Offset(w * .98, h * .88), axis);
-    final double startY;
-    final double endY;
-    switch (mode) {
-      case 0:
-        startY = h * .76;
-        endY = h * .12;
-      case 1:
-        startY = h * .40;
-        endY = h * .40;
-      default:
-        startY = h * .12;
-        endY = h * .76;
-    }
+    canvas.drawLine(const Offset(left, top), Offset(left, bottom), axis);
+    canvas.drawLine(Offset(left, bottom), Offset(right, bottom), axis);
     final pen = Paint()
       ..color = line
       ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * .17, startY), Offset(w * .91, endY), pen);
+    canvas.drawLine(
+        Offset(x(0), y(startVelocity)), Offset(x(5), y(endVelocity)), pen);
+
+    void drawLabel(String text, Offset position, {bool centered = false}) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: text,
+            style: const TextStyle(
+                color: Color(0xFF5E6E84),
+                fontSize: 7,
+                fontWeight: FontWeight.w600)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(
+          canvas,
+          Offset(centered ? position.dx - painter.width / 2 : position.dx,
+              position.dy));
+    }
+
+    for (final velocity in const [0.0, 10.0, 20.0, 30.0]) {
+      drawLabel(
+          velocity.toStringAsFixed(0), Offset(left - 20, y(velocity) - 4));
+    }
+    for (final t in const [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]) {
+      drawLabel(t.toStringAsFixed(0), Offset(x(t), bottom + 3), centered: true);
+    }
   }
 
   @override
   bool shouldRepaint(covariant _QuizGraphPainter oldDelegate) =>
-      oldDelegate.line != line || oldDelegate.mode != mode;
+      oldDelegate.line != line ||
+      oldDelegate.startVelocity != startVelocity ||
+      oldDelegate.endVelocity != endVelocity;
 }

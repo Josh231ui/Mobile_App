@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/scene_art.dart';
 import '../widgets/session_page_navigation.dart';
+import '../widgets/session_two_scene.dart';
 import 'individual_challenge_screen.dart';
 import 'session_challenge_screen.dart';
 
@@ -21,33 +22,28 @@ class _Problem {
       {this.force, this.mass});
 }
 
-/// Sizes a practice card to its content and centres it in the free space.
-/// Previously the card was stretched to the full height, which left a large
-/// blank area under short questions.
+/// Fills the available practice area with the card and keeps the footer button
+/// anchored below it. The card scrolls internally when its content is taller
+/// than the screen.
 class _PracticeStage extends StatelessWidget {
-  const _PracticeStage({required this.children});
+  const _PracticeStage({
+    required this.children,
+    this.padding = const EdgeInsets.fromLTRB(10, 0, 10, 10),
+  });
 
   final List<Widget> children;
-
-  static const _padding = EdgeInsets.fromLTRB(10, 0, 10, 10);
+  final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final minHeight =
-              math.max(0.0, constraints.maxHeight - _padding.vertical);
-          return SingleChildScrollView(
-            padding: _padding,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
-            ),
-          );
-        },
+  Widget build(BuildContext context) => Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: children.first),
+            ...children.skip(1),
+          ],
+        ),
       );
 }
 
@@ -162,15 +158,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
     final s = AppScope.of(context);
     s.click();
     final ok = (v - _p.a).abs() < 0.01;
-    // First attempt on this problem counts; retries do not inflate the model.
-    if (_ok == null) {
-      s.recordAttempt(
-        // The mixed practice is formula practice, which belongs to lesson 4.
-        lessonId: widget.sessionId ?? 4,
-        correct: ok,
-        source: 'practice',
-      );
-    }
     setState(() => _ok = ok);
     if (ok && !_counted) {
       _counted = true;
@@ -466,14 +453,6 @@ class _SessionOnePracticeScreenState extends State<_SessionOnePracticeScreen> {
     }
     final correct = (answer - (vf - vi) / time).abs() < .01;
     AppScope.of(context).click();
-    // First attempt on this problem counts; retries do not inflate the model.
-    if (_correct == null) {
-      AppScope.of(context).recordAttempt(
-        lessonId: 1,
-        correct: correct,
-        source: 'practice',
-      );
-    }
     setState(() {
       _correct = correct;
       _computed = (vf - vi) / time;
@@ -593,8 +572,7 @@ class _SessionOnePracticeScreenState extends State<_SessionOnePracticeScreen> {
                       ]),
                     ),
                   ])
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                : _PracticeStage(
                     children: [
                       _card(context, tagalog, title),
                       if (canContinue) ...[
@@ -642,215 +620,205 @@ class _SessionOnePracticeScreenState extends State<_SessionOnePracticeScreen> {
     final badgeColor = warmup
         ? C.purple
         : const [C.green, C.blue, C.orange, C.orange][_selected];
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: badgeColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(warmup ? '★' : '${_selected + 1}',
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900)),
-            ),
-            const SizedBox(width: 8),
-            Text(
-                l10n(context, warmup ? 'WARM-UP' : 'PROBLEM',
-                    warmup ? 'PAG-INIT' : 'PROBLEMA'),
-                style: const TextStyle(
-                    color: C.blue, fontWeight: FontWeight.w900, fontSize: 13)),
-          ]),
-          const SizedBox(height: 10),
+    return PracticeCardShell(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
           Container(
-            height: 120,
-            width: double.infinity,
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF9AD4F5)),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFCDEEFF), Color(0xFFEDFAFF)],
+              color: badgeColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(warmup ? '★' : '${_selected + 1}',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 8),
+          Text(
+              l10n(context, warmup ? 'WARM-UP' : 'PROBLEM',
+                  warmup ? 'PAG-INIT' : 'PROBLEMA'),
+              style: const TextStyle(
+                  color: C.blue, fontWeight: FontWeight.w900, fontSize: 13)),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          height: 120,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF9AD4F5)),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFCDEEFF), Color(0xFFEDFAFF)],
+            ),
+          ),
+          child: Stack(children: [
+            // sun
+            const Positioned(
+              top: 10,
+              right: 16,
+              child: Icon(Icons.wb_sunny_rounded,
+                  color: Color(0xFFFFD43D), size: 26),
+            ),
+            // clouds
+            Positioned(
+              top: 16,
+              left: 18,
+              child: Container(
+                width: 42,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .95),
+                  borderRadius: BorderRadius.circular(20),
+                ),
               ),
             ),
-            child: Stack(children: [
-              // sun
-              const Positioned(
-                top: 10,
-                right: 16,
-                child: Icon(Icons.wb_sunny_rounded,
-                    color: Color(0xFFFFD43D), size: 26),
-              ),
-              // clouds
-              Positioned(
-                top: 16,
-                left: 18,
-                child: Container(
-                  width: 42,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .95),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+            // grass strip
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 20,
+              height: 16,
+              child: Container(color: const Color(0xFF8FD96B)),
+            ),
+            // road
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 22,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFF5B6270),
+                  borderRadius:
+                      BorderRadius.vertical(bottom: Radius.circular(13)),
                 ),
               ),
-              // grass strip
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 20,
-                height: 16,
-                child: Container(color: const Color(0xFF8FD96B)),
-              ),
-              // road
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 22,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF5B6270),
-                    borderRadius:
-                        BorderRadius.vertical(bottom: Radius.circular(13)),
-                  ),
-                ),
-              ),
-              // dashed center line
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
-                child: Row(
-                  children: [
-                    for (var k = 0; k < 9; k++)
-                      Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          height: 2.5,
-                          color: Colors.white.withValues(alpha: .8),
-                        ),
+            ),
+            // dashed center line
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Row(
+                children: [
+                  for (var k = 0; k < 9; k++)
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        height: 2.5,
+                        color: Colors.white.withValues(alpha: .8),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-              Positioned.fill(
-                child: Align(
-                  alignment: const Alignment(0, 0.45),
-                  child: Text(warmup ? '🛺' : _vehicleEmoji[_selected],
-                      style: const TextStyle(fontSize: 54)),
-                ),
+            ),
+            Positioned.fill(
+              child: Align(
+                alignment: const Alignment(0, 0.45),
+                child: Text(warmup ? '🛺' : _vehicleEmoji[_selected],
+                    style: const TextStyle(fontSize: 54)),
               ),
-            ]),
-          ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Text(title,
+            style: TextStyle(
+                fontSize: 15.5,
+                height: 1.3,
+                fontWeight: FontWeight.w800,
+                color: dark ? Colors.white : C.navy)),
+        const SizedBox(height: 12),
+        Text(l10n(context, 'ENTER THE VALUES', 'ILAGAY ANG MGA VALUE'),
+            style: TextStyle(
+                color: dark ? Colors.white70 : C.blue,
+                fontWeight: FontWeight.w900,
+                fontSize: 12.5)),
+        const SizedBox(height: 8),
+        LayoutBuilder(builder: (context, constraints) {
+          final width = (constraints.maxWidth - 16) / 3;
+          return Row(children: [
+            _numberField(context, width, 'vi (m/s)', _vi),
+            const SizedBox(width: 8),
+            _numberField(context, width, 'vf (m/s)', _vf),
+            const SizedBox(width: 8),
+            _numberField(context, width, 't (s)', _time),
+          ]);
+        }),
+        const SizedBox(height: 8),
+        _numberField(
+            context,
+            double.infinity,
+            l10n(context, 'Your acceleration answer (m/s²)',
+                'Sagot sa akselerasyon (m/s²)'),
+            _answer),
+        const SizedBox(height: 10),
+        AppCard(
+          padding: const EdgeInsets.all(10),
+          color: isDark(context)
+              ? C.purple.withValues(alpha: .1)
+              : const Color(0xFFE3F4FF),
+          child: Row(children: [
+            Icon(Icons.functions_rounded,
+                color: isDark(context) ? C.purple : C.blue),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(l10n(context, 'FORMULA', 'PORMULA'),
+                      style: TextStyle(
+                          color: isDark(context) ? null : C.blue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12)),
+                  const Text('a = (vf − vi) / t',
+                      style:
+                          TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  Text(
+                      l10n(
+                          context,
+                          'a: acceleration   vf: final velocity   vi: initial velocity   t: time',
+                          'a: akselerasyon   vf: panghuling bilis   vi: panimulang bilis   t: oras'),
+                      style:
+                          TextStyle(fontSize: 10.5, color: subText(context))),
+                ])),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: BigButton(l10n(context, 'SUBMIT ANSWER', 'IPASA ANG SAGOT'),
+              icon: Icons.send_rounded, color: C.blue, onTap: _submit),
+        ),
+        if (_correct != null) ...[
           const SizedBox(height: 12),
-          Text(title,
-              style: TextStyle(
-                  fontSize: 15.5,
-                  height: 1.3,
-                  fontWeight: FontWeight.w800,
-                  color: dark ? Colors.white : C.navy)),
-          const SizedBox(height: 12),
-          Text(l10n(context, 'ENTER THE VALUES', 'ILAGAY ANG MGA VALUE'),
-              style: TextStyle(
-                  color: dark ? Colors.white70 : C.blue,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12.5)),
-          const SizedBox(height: 8),
-          LayoutBuilder(builder: (context, constraints) {
-            final width = (constraints.maxWidth - 16) / 3;
-            return Row(children: [
-              _numberField(context, width, 'vi (m/s)', _vi),
-              const SizedBox(width: 8),
-              _numberField(context, width, 'vf (m/s)', _vf),
-              const SizedBox(width: 8),
-              _numberField(context, width, 't (s)', _time),
-            ]);
-          }),
-          const SizedBox(height: 8),
-          _numberField(
-              context,
-              double.infinity,
-              l10n(context, 'Your acceleration answer (m/s²)',
-                  'Sagot sa akselerasyon (m/s²)'),
-              _answer),
-          const SizedBox(height: 10),
           AppCard(
-            padding: const EdgeInsets.all(10),
-            color: isDark(context)
-                ? C.purple.withValues(alpha: .1)
-                : const Color(0xFFE3F4FF),
-            child: Row(children: [
-              Icon(Icons.functions_rounded,
-                  color: isDark(context) ? C.purple : C.blue),
+            color: (_correct! ? C.green : C.red).withValues(alpha: .12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(_correct! ? Icons.check_circle : Icons.cancel,
+                  color: _correct! ? C.green : C.red),
               const SizedBox(width: 8),
               Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(l10n(context, 'FORMULA', 'PORMULA'),
-                        style: TextStyle(
-                            color: isDark(context) ? null : C.blue,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                    const Text('a = (vf − vi) / t',
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold)),
-                    Text(
-                        l10n(
-                            context,
-                            'a: acceleration   vf: final velocity   vi: initial velocity   t: time',
-                            'a: akselerasyon   vf: panghuling bilis   vi: panimulang bilis   t: oras'),
-                        style:
-                            TextStyle(fontSize: 10.5, color: subText(context))),
-                  ])),
+                  child: Text(_correct!
+                      ? l10n(
+                          context,
+                          'Correct! Acceleration = (${_vf.text} − ${_vi.text}) / ${_time.text} = ${fmt(_computed!)} m/s².',
+                          'Tama! Akselerasyon = (${_vf.text} − ${_vi.text}) / ${_time.text} = ${fmt(_computed!)} m/s².')
+                      : l10n(
+                          context,
+                          'Not quite. Use a = (vf − vi) / t, then try again.',
+                          'Hindi pa tama. Gamitin ang a = (vf − vi) / t at subukang muli.'))),
             ]),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: BigButton(l10n(context, 'SUBMIT ANSWER', 'IPASA ANG SAGOT'),
-                icon: Icons.send_rounded, color: C.blue, onTap: _submit),
-          ),
-          if (_correct != null) ...[
-            const SizedBox(height: 12),
-            AppCard(
-              color: (_correct! ? C.green : C.red).withValues(alpha: .12),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(_correct! ? Icons.check_circle : Icons.cancel,
-                    color: _correct! ? C.green : C.red),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text(_correct!
-                        ? l10n(
-                            context,
-                            'Correct! Acceleration = (${_vf.text} − ${_vi.text}) / ${_time.text} = ${fmt(_computed!)} m/s².',
-                            'Tama! Akselerasyon = (${_vf.text} − ${_vi.text}) / ${_time.text} = ${fmt(_computed!)} m/s².')
-                        : l10n(
-                            context,
-                            'Not quite. Use a = (vf − vi) / t, then try again.',
-                            'Hindi pa tama. Gamitin ang a = (vf − vi) / t at subukang muli.'))),
-              ]),
-            ),
-          ],
-        ]),
-      ),
+        ],
+      ]),
     );
   }
 
@@ -885,37 +853,34 @@ class _SessionSevenPracticeScreenState
   int _current = 0;
 
   static const _situations =
-      <({String vehicle, String prompt, int answer, String reason})>[
+      <({String vehicle, String scenario, int answer, String reason})>[
     (
       vehicle: '🚗',
-      prompt:
-          'A car starts from rest and becomes faster. How does its velocity change?',
+      scenario: 'A car starts from rest and becomes faster.',
       answer: 0,
       reason:
-          'The car is speeding up, so its velocity increases and it has positive acceleration.',
+          'The car starts from rest and speeds up, so its velocity increases and it has positive acceleration.',
     ),
     (
       vehicle: '🚌',
-      prompt: 'A bus slows down before a stop. How does its velocity change?',
+      scenario: 'A bus slows down before a stop.',
       answer: 1,
       reason:
-          'The bus is slowing down, so its speed decreases. Its acceleration is opposite its motion.',
+          'The bus is still moving forward but slowing down, so its speed decreases. Its acceleration points opposite its motion.',
     ),
     (
       vehicle: '🚴',
-      prompt:
-          'A bicycle turns while moving at the same speed. How does its velocity change?',
+      scenario: 'A bicycle turns left while moving at the same speed.',
       answer: 2,
       reason:
-          'The bicycle changes direction. Direction is part of velocity, so its velocity changes.',
+          'The bicycle turns left while keeping the same speed. Direction is part of velocity, so its velocity changes — acceleration can occur even when speed stays constant.',
     ),
     (
       vehicle: '✈️',
-      prompt:
-          'An airplane speeds up during takeoff. How does its velocity change?',
+      scenario: 'An airplane speeds up during takeoff.',
       answer: 0,
       reason:
-          'The airplane is speeding up, so its velocity increases and it has positive acceleration.',
+          'The airplane speeds up while moving in the same direction, so its velocity increases and it has positive acceleration.',
     ),
   ];
 
@@ -927,10 +892,6 @@ class _SessionSevenPracticeScreenState
 
   void _answer(int question, int choice) {
     if (_answers.containsKey(question)) return;
-    AppScope.of(context).recordAttempt(
-        lessonId: 7,
-        correct: choice == _situations[question].answer,
-        source: 'practice');
     setState(() => _answers[question] = choice);
     if (choice == _situations[question].answer) {
       AppScope.of(context).solvedOne();
@@ -1058,14 +1019,8 @@ class _SessionSevenPracticeScreenState
 
   Widget _exampleCard(BuildContext context) {
     final dark = isDark(context);
-    return Container(
+    return PracticeCardShell(
         padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: dark ? Colors.black : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-        ),
         child: Row(children: [
           Container(
             width: 78,
@@ -1118,14 +1073,7 @@ class _SessionSevenPracticeScreenState
     final selected = _answers[index];
     final answeredCorrectly = selected == item.answer;
     final dark = isDark(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFF9DE8F6), width: 2),
-      ),
+    return PracticeCardShell(
       child: Column(children: [
         Row(children: [
           Container(
@@ -1155,11 +1103,30 @@ class _SessionSevenPracticeScreenState
         ]),
         const SizedBox(height: 12),
         Text(
-          tagalog ? _scenarioTl(index) : item.prompt,
+          l10n(context, 'SCENARIO', 'SITWASYON'),
+          style: TextStyle(
+              color: dark ? const Color(0xFF9BD4FF) : C.blue,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .6),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          tagalog ? _scenarioTl(index) : item.scenario,
+          style: TextStyle(
+              color: dark ? Colors.white : C.navy,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              height: 1.25),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n(context, 'How does the velocity change?',
+              'Paano nagbabago ang velocity?'),
           style: TextStyle(
               color: dark ? Colors.white : C.navy,
               fontSize: 15.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               height: 1.25),
         ),
         const SizedBox(height: 12),
@@ -1244,10 +1211,10 @@ class _SessionSevenPracticeScreenState
   }
 
   String _scenarioTl(int index) => const [
-        'Huminto ang kotse at bumilis. Paano nagbabago ang velocity nito?',
-        'Bumagal ang bus bago huminto. Paano nagbabago ang velocity nito?',
-        'Lumiko ang bisikleta kahit pareho ang bilis. Paano nagbabago ang velocity nito?',
-        'Bumibilis ang eroplano habang lumilipad paalis. Paano nagbabago ang velocity nito?',
+        'Mula sa pahinga, bumibilis ang kotse.',
+        'Bumagal ang bus bago huminto.',
+        'Lumiko pakaliwa ang bisikleta habang pareho ang bilis.',
+        'Bumibilis ang eroplano habang nag-takeoff.',
       ][index];
 
   String _choiceTl(int index) => const [
@@ -1257,10 +1224,10 @@ class _SessionSevenPracticeScreenState
       ][index];
 
   String _reasonTl(int index) => const [
-        'Bumibilis ang kotse kaya tumataas ang velocity nito.',
-        'Bumabagal ang bus kaya bumababa ang bilis nito.',
-        'Nagbabago ang direksyon ng bisikleta kaya nagbabago ang velocity.',
-        'Bumibilis ang eroplano kaya tumataas ang velocity nito.',
+        'Mula sa pahinga, bumibilis ang kotse kaya tumataas ang velocity nito at positibo ang akselerasyon.',
+        'Pasulong pa rin ang bus pero bumabagal, kaya bumababa ang bilis nito. Kabaligtaran ng galaw nito ang akselerasyon.',
+        'Lumiko pakaliwa ang bisikleta habang pareho ang bilis. Bahagi ng velocity ang direksyon, kaya nagbabago ang velocity — may akselerasyon kahit hindi nagbabago ang bilis.',
+        'Bumibilis ang eroplano sa parehong direksyon, kaya tumataas ang velocity nito at positibo ang akselerasyon.',
       ][index];
 }
 
@@ -1283,8 +1250,6 @@ class _ConceptPracticeScreenState extends State<_ConceptPracticeScreen> {
   void _select(int option) {
     if (selected != null || finished) return;
     final correct = option == questions[index].answer;
-    AppScope.of(context)
-        .recordAttempt(lessonId: widget.sessionId, correct: correct, source: 'practice');
     setState(() {
       selected = option;
       if (correct) {
@@ -1492,11 +1457,15 @@ class _SessionTwoPracticeScreenState extends State<_SessionTwoPracticeScreen> {
 
   int _current = 0;
 
+  bool get _isLast => _current == _examples.length - 1;
+  bool get _complete => _answers.length == _examples.length;
+  int get _score => _answers.entries
+      .where((entry) => _examples[entry.key].answer == entry.value)
+      .length;
+
   void _answer(int index, int choice) {
     if (_answers.containsKey(index)) return;
     final correct = choice == _examples[index].answer;
-    AppScope.of(context)
-        .recordAttempt(lessonId: 2, correct: correct, source: 'practice');
     setState(() => _answers[index] = choice);
     if (correct) {
       AppScope.of(context).solvedOne();
@@ -1511,12 +1480,7 @@ class _SessionTwoPracticeScreenState extends State<_SessionTwoPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tagalog = AppScope.of(context).tagalog;
     final answered = _answers.containsKey(_current);
-    final complete = _answers.length == _examples.length;
-    final score = _answers.entries
-        .where((entry) => _examples[entry.key].answer == entry.value)
-        .length;
 
     return Scaffold(
       appBar: AppBar(
@@ -1536,352 +1500,194 @@ class _SessionTwoPracticeScreenState extends State<_SessionTwoPracticeScreen> {
             colors: [Color(0xFFD9F1FF), kAppBackground],
           ),
         ),
-        child: Column(children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-              children: [
-                _brandBar(context, tagalog),
-                const SizedBox(height: 10),
-                _titleBar(context),
-                const SizedBox(height: 8),
-                Text(
-                  l10n(
-                      context,
-                      'Read each situation. Choose whether it describes SPEED, VELOCITY, or ACCELERATION. Then check the reason why.',
-                      'Basahin ang bawat sitwasyon. Piliin kung ito ay SPEED, VELOCITY, o ACCELERATION. Pagkatapos, tingnan ang dahilan.'),
-                  style: TextStyle(
-                      color: ink(context),
-                      fontSize: 11,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 10),
-                _stepDots(),
-                const SizedBox(height: 10),
-                _exampleCard(context, _current, tagalog),
-                const SizedBox(height: 10),
-                if (answered && _current < _examples.length - 1)
-                  _nextButton(context, _current + 2)
-                else if (complete) ...[
-                  _scoreStrip(context, score),
-                  const SizedBox(height: 10),
-                  BigButton(
-                    l10n(context, 'NEXT: CHALLENGE', 'SUSUNOD: HAMON'),
-                    color: C.orange,
-                    onTap: () =>
-                        go(context, const SessionChallengeScreen(sessionId: 2)),
-                  ),
-                ],
-              ],
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: answered && _complete
+                  ? ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                      children: [
+                        _questionCard(context, _current),
+                        const SizedBox(height: 12),
+                        _completionCard(context),
+                      ],
+                    )
+                  : _PracticeStage(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                      children: [
+                        _questionCard(context, _current),
+                        if (answered && !_isLast) ...[
+                          const SizedBox(height: 12),
+                          _nextButton(context, _current + 2),
+                        ],
+                      ],
+                    ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Column(children: [
-              _rememberBanner(context),
-              const SizedBox(height: 10),
-              _placesFooter(context),
-            ]),
-          ),
-        ]),
+        ),
       ),
     );
   }
 
-  Widget _stepDots() => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < _examples.length; i++)
-            GestureDetector(
-              onTap: () {
-                if (i == _current) return;
-                if (i <= _current || _answers.containsKey(i)) {
-                  setState(() => _current = i);
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  width: i == _current ? 26 : 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: i == _current
-                        ? C.blue
-                        : _answers.containsKey(i)
-                            ? C.blue.withValues(alpha: .55)
-                            : C.blue.withValues(alpha: .28),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-
-  Widget _nextButton(BuildContext context, int nextNumber) => SizedBox(
-        width: double.infinity,
-        height: 46,
-        child: ElevatedButton.icon(
-          onPressed: _next,
-          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-          label: Text(
-            l10n(context, 'NEXT: $nextNumber', 'SUSUNOD: $nextNumber'),
-            style: const TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: C.green,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-      );
-
-  // ------------------------------------------------------------- header bars
-  Widget _brandBar(BuildContext context, bool tagalog) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: C.blue,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: C.blue.withValues(alpha: .3),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                color: Colors.white, shape: BoxShape.circle),
-            child: const Icon(Icons.speed_rounded, color: C.navy, size: 24),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('AccelLab',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: .2)),
-              Text(
-                tagalog
-                    ? 'Matuto. Gumalaw. Bumilis.'
-                    : 'Learn. Move. Accelerate.',
-                style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 9.5,
-                    fontStyle: FontStyle.italic),
-              ),
-            ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(999)),
-            child: Text(l10n(context, 'Session 2', 'Sesyon 2'),
-                style: const TextStyle(
-                    color: C.blue,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900)),
-          ),
-        ]),
-      );
-
-  Widget _titleBar(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(
-          color: const Color(0xFFDCEFFF),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFB9DEF7), width: 1.2),
-        ),
-        child: Row(children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(9)),
-            child: const Icon(Icons.search_rounded, color: C.blue, size: 18),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n(context, 'PRACTICE: Speed, Velocity, or Acceleration?',
-                  'PAGSASANAY: Speed, Velocity, o Acceleration?'),
-              style: const TextStyle(
-                  color: C.navy,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15),
-            ),
-          ),
-        ]),
-      );
-
-  // ------------------------------------------------------------- example card
-  Widget _exampleCard(BuildContext context, int index, bool tagalog) {
+  Widget _questionCard(BuildContext context, int index) {
     final e = _examples[index];
     final answered = _answers.containsKey(index);
     final chosen = _answers[index];
-    final correct = e.answer;
+    final correct = chosen == e.answer;
     final vehicle = index < 2 ? VehicleType.bicycle : VehicleType.bus;
+    final marker = switch (index) {
+      0 => SessionTwoSceneMarker.none,
+      1 => SessionTwoSceneMarker.velocity,
+      2 => SessionTwoSceneMarker.acceleration,
+      _ => SessionTwoSceneMarker.turn,
+    };
+    final sceneHeight = (MediaQuery.sizeOf(context).height * .40)
+        .clamp(190.0, 360.0)
+        .toDouble();
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: cardColor(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFC9E2F7), width: 1.4),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .05),
-            blurRadius: 7,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return PracticeCardShell(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
-            width: 26,
-            height: 26,
+            width: 30,
+            height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: C.blue, borderRadius: BorderRadius.circular(7)),
+                color: C.blue, borderRadius: BorderRadius.circular(9)),
             child: Text('${index + 1}',
                 style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w900)),
           ),
-          const SizedBox(width: 8),
-          Text(l10n(context, 'Example ${index + 1}', 'Halimbawa ${index + 1}'),
-              style: TextStyle(
-                  color: ink(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900)),
-          const Spacer(),
-          Text('${index + 1} / ${_examples.length}',
-              style: TextStyle(
-                  color: subText(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800)),
-        ]),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 92,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5FF),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFCFE7FA)),
-            ),
-            child: Stack(alignment: Alignment.center, children: [
-              VehicleWidget(type: vehicle, width: 60),
-              if (e.arrow != null)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: C.blue, width: 1.4),
-                    ),
-                    child: Icon(e.arrow, color: C.blue, size: 14),
-                  ),
-                ),
-            ]),
-          ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
-              l10n(context, e.statement, e.statementTl),
+              l10n(context, 'Example ${index + 1}', 'Halimbawa ${index + 1}'),
               style: TextStyle(
                   color: ink(context),
-                  fontSize: 14,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900),
             ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: C.blue.withValues(alpha: .09),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text('${index + 1} / ${_examples.length}',
+                style: const TextStyle(
+                    color: C.blue, fontSize: 11, fontWeight: FontWeight.w900)),
           ),
         ]),
-        const SizedBox(height: 11),
-        Wrap(
-          spacing: 9,
-          runSpacing: 9,
-          children: [
-            for (var c = 0; c < _choices.length; c++)
-              _choiceChip(index, c, answered, chosen, correct),
-          ],
-        ),
-        if (answered) ...[
-          const SizedBox(height: 13),
-          Wrap(
-            spacing: 8,
-            runSpacing: 5,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.check_circle_rounded,
-                    color: Color(0xFF1E9E5A), size: 20),
-                const SizedBox(width: 7),
-                Text(l10n(context, 'Correct Answer:', 'Tamang Sagot:'),
-                    style: const TextStyle(
-                        color: C.blue,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900)),
-              ]),
-              _answerPill(correct),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l10n(context, 'Why?', 'Bakit?'),
-                style: const TextStyle(
-                    color: C.purple,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900)),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                l10n(context, e.reason, e.reasonTl),
-                style: TextStyle(
-                    color: ink(context),
-                    fontSize: 14,
-                    height: 1.36,
-                    fontWeight: FontWeight.w600),
-              ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: sceneHeight,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SessionTwoScene(
+              color: index == 3 ? C.teal : _choiceColors[e.answer],
+              vehicle: vehicle,
+              marker: marker,
+              curvedRoad: index == 3,
+              large: true,
             ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l10n(context, e.statement, e.statementTl),
+          style: TextStyle(
+              color: ink(context),
+              fontSize: 17,
+              height: 1.32,
+              fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 16),
+        if (!answered) ...[
+          Row(children: [
+            for (var c = 0; c < _choices.length; c++) ...[
+              if (c > 0) const SizedBox(width: 8),
+              Expanded(
+                  child: _choiceButton(index, c, answered, chosen, e.answer)),
+            ],
           ]),
-        ] else ...[
-          const SizedBox(height: 10),
-          Text(l10n(context, 'Tap a word to answer.', 'Pumili ng salita.'),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              l10n(context, 'Tap a word to answer.', 'Pumili ng salita.'),
               style: TextStyle(
                   color: subText(context),
                   fontSize: 13,
-                  fontWeight: FontWeight.w600)),
+                  fontWeight: FontWeight.w600),
+            ),
+          ),
+        ] else ...[
+          if (!correct) ...[
+            Text(
+              l10n(context, 'You chose ${_choices[chosen!]}',
+                  'Pinili mo ang ${_choices[chosen]}'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: C.red, fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+          ],
+          _answerBar(context, index),
+          const SizedBox(height: 8),
+          Text(
+            l10n(context, e.reason, e.reasonTl),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: subText(context),
+                fontSize: 13.5,
+                height: 1.35,
+                fontWeight: FontWeight.w600),
+          ),
         ],
       ]),
     );
   }
 
-  Widget _choiceChip(
+  Widget _answerBar(BuildContext context, int index) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: index == 3 ? C.teal : _choiceColors[_examples[index].answer],
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          _resultLabel(context, index),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .2),
+        ),
+      );
+
+  String _resultLabel(BuildContext context, int index) {
+    switch (index) {
+      case 0:
+        return l10n(context, 'SPEED · How fast only', 'SPEED · Bilis lang');
+      case 1:
+        return l10n(context, 'VELOCITY · Speed + direction',
+            'VELOCITY · Bilis at direksyon');
+      case 2:
+        return l10n(context, 'ACCELERATION · Speed changed',
+            'ACCELERATION · Nagbago ang bilis');
+      default:
+        return l10n(context, 'ACCELERATION · Direction changed',
+            'ACCELERATION · Nagbago ang direksyon');
+    }
+  }
+
+  Widget _choiceButton(
       int index, int choice, bool answered, int? chosen, int correct) {
     final color = _choiceColors[choice];
     final isCorrect = choice == correct;
@@ -1892,137 +1698,110 @@ class _SessionTwoPracticeScreenState extends State<_SessionTwoPracticeScreen> {
       onTap: answered ? null : () => _answer(index, choice),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+        height: 56,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: dimmed ? const Color(0xFFF1F6FB) : color,
-          borderRadius: BorderRadius.circular(10),
+          color: dimmed ? color.withValues(alpha: .14) : color,
+          borderRadius: BorderRadius.circular(14),
           border: answered && isCorrect
-              ? Border.all(color: const Color(0xFF0F6B3B), width: 1.6)
+              ? Border.all(color: const Color(0xFF0F6B3B), width: 2)
               : answered && isChosen
-                  ? Border.all(color: C.red, width: 1.6)
-                  : dimmed
-                      ? Border.all(
-                          color: color.withValues(alpha: .4), width: 1.2)
-                      : null,
+                  ? Border.all(color: C.red, width: 2)
+                  : null,
+          boxShadow: answered
+              ? null
+              : [
+                  BoxShadow(
+                    color: color.withValues(alpha: .28),
+                    blurRadius: 7,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (answered && isCorrect) ...[
-            const Icon(Icons.check_rounded, color: Colors.white, size: 17),
-            const SizedBox(width: 4),
-          ],
-          Text(_choices[choice],
-              style: TextStyle(
-                  color: dimmed ? color.withValues(alpha: .75) : Colors.white,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .3)),
-        ]),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (answered && isCorrect) ...[
+                const Icon(Icons.check_rounded, color: Colors.white, size: 18),
+                const SizedBox(width: 4),
+              ],
+              Text(_choices[choice],
+                  style: TextStyle(
+                      color: dimmed ? color : Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .2)),
+            ]),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _answerPill(int choice) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-            color: _choiceColors[choice],
-            borderRadius: BorderRadius.circular(9)),
-        child: Text(_choices[choice],
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .3)),
-      );
-
-  // ------------------------------------------------------------- bottom bits
-  Widget _scoreStrip(BuildContext context, int score) => Container(
+  Widget _nextButton(BuildContext context, int nextNumber) => SizedBox(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: cardColor(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFC9E2F7), width: 1.4),
-        ),
-        child: Row(children: [
-          const Icon(Icons.emoji_events_rounded, color: C.yellow, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n(context, 'Practice complete: $score / ${_examples.length}',
-                  'Tapos na ang pagsasanay: $score / ${_examples.length}'),
-              style: TextStyle(
-                  color: ink(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900),
-            ),
+        height: 50,
+        child: ElevatedButton.icon(
+          onPressed: _next,
+          icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+          label: Text(
+            l10n(context, 'NEXT: $nextNumber', 'SUSUNOD: $nextNumber'),
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
           ),
-        ]),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: C.green,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
       );
 
-  Widget _rememberBanner(BuildContext context) => Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE3F3FF),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFB9DEF7), width: 1.2),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                color: Color(0xFFFFD83D), shape: BoxShape.circle),
-            child: const Icon(Icons.lightbulb_rounded,
-                color: Color(0xFF7A5A00), size: 17),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l10n(context, 'Remember!', 'Tandaan!'),
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900)),
-              const SizedBox(height: 2),
-              Text(
+  Widget _completionCard(BuildContext context) => PracticeCardShell(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          Row(children: [
+            const Icon(Icons.emoji_events_rounded, color: C.yellow, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
                 l10n(
                     context,
-                    'Speed tells how fast. Velocity tells how fast and where. Acceleration when the velocity changes.',
-                    'Ang speed ay nagsasabi kung gaano kabilis. Ang velocity ay gaano kabilis at saan. Acceleration kapag nagbago ang velocity.'),
-                style: const TextStyle(
-                    fontSize: 9.8,
-                    height: 1.32,
-                    color: C.navy,
-                    fontWeight: FontWeight.w600),
+                    'Practice complete: $_score / ${_examples.length}',
+                    'Tapos na ang pagsasanay: $_score / ${_examples.length}'),
+                style: TextStyle(
+                    color: ink(context),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900),
               ),
-            ]),
-          ),
-        ]),
-      );
-
-  Widget _placesFooter(BuildContext context) => Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .75),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFFB9DEF7)),
-          ),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.location_on, color: C.red, size: 13),
-            SizedBox(width: 4),
-            Text(
-              'TAGBINA, SURIGAO DEL SUR',
-              style: TextStyle(
-                  color: C.navy,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.1),
             ),
           ]),
-        ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () =>
+                  go(context, const SessionChallengeScreen(sessionId: 2)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: C.orange,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text(
+                l10n(context, 'NEXT: CHALLENGE', 'SUSUNOD: HAMON'),
+                style:
+                    const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+              ),
+            ),
+          ),
+        ]),
       );
 }
 
@@ -2132,8 +1911,6 @@ class _SessionThreePracticeScreenState
   void _answer(int problem, int option) {
     if (_answers.containsKey(problem)) return;
     final correct = option == _s3Problems[problem].answer;
-    AppScope.of(context)
-        .recordAttempt(lessonId: 3, correct: correct, source: 'practice');
     setState(() => _answers[problem] = option);
     if (correct) {
       AppScope.of(context).solvedOne();
@@ -2253,14 +2030,7 @@ class _SessionThreePracticeScreenState
     final chosen = _answers[index];
     final correct = p.answer;
     final dark = isDark(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
+    return PracticeCardShell(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           width: double.infinity,
@@ -2764,43 +2534,47 @@ class _S4Problem {
   final double vf;
   final double t;
   final double a;
+  final bool findFinalVelocity;
   const _S4Problem(this.emoji, this.statement, this.statementTl, this.vi,
-      this.vf, this.t, this.a);
+      this.vf, this.t, this.a,
+      {this.findFinalVelocity = false});
+  double get answer => findFinalVelocity ? vf : a;
 }
 
 const _s4Problems = <_S4Problem>[
   _S4Problem(
-      '🚗',
-      'A car changes from 5 m/s to 15 m/s in 5 seconds.',
-      'Ang kotse ay nagbago mula 5 m/s hanggang 15 m/s sa loob ng 5 segundo.',
-      5,
-      15,
-      5,
-      2),
-  _S4Problem(
-      '🚴',
-      'A bicycle changes from 4 m/s to 16 m/s in 6 seconds.',
-      'Ang bisikleta ay nagbago mula 4 m/s hanggang 16 m/s sa loob ng 6 segundo.',
-      4,
-      16,
+      '🚲',
+      'A bicycle increases its velocity from 12 m/s to 36 m/s in 6 seconds. What is its acceleration?',
+      'Ang bisikleta ay tumataas ang velocity mula 12 m/s hanggang 36 m/s sa loob ng 6 na segundo. Ano ang akselerasyon nito?',
+      12,
+      36,
       6,
-      2),
+      4),
   _S4Problem(
       '🚌',
-      'A bus changes from 10 m/s to 30 m/s in 10 seconds.',
-      'Ang bus ay nagbago mula 10 m/s hanggang 30 m/s sa loob ng 10 segundo.',
-      10,
-      30,
-      10,
-      2),
+      'A bus travels at a constant velocity of 45 m/s for 12 seconds. What is its acceleration?',
+      'Ang bus ay bumibiyahe sa hindi nagbabagong velocity na 45 m/s sa loob ng 12 segundo. Ano ang akselerasyon nito?',
+      45,
+      45,
+      12,
+      0),
   _S4Problem(
       '🚚',
-      'A truck changes from 20 m/s to 5 m/s in 5 seconds.',
-      'Ang truck ay nagbago mula 20 m/s hanggang 5 m/s sa loob ng 5 segundo.',
+      'A truck slows down from 50 m/s to 20 m/s in 5 seconds. What is its acceleration?',
+      'Ang truck ay bumabagal mula 50 m/s hanggang 20 m/s sa loob ng 5 segundo. Ano ang akselerasyon nito?',
+      50,
       20,
       5,
+      -6),
+  _S4Problem(
+      '🏍️',
+      'A motorcycle has an initial velocity of 25 m/s and accelerates at 5 m/s² for 6 seconds. What is its final velocity?',
+      'Ang motorsiklo ay may initial velocity na 25 m/s at bumibilis sa 5 m/s² sa loob ng 6 na segundo. Ano ang final velocity nito?',
+      25,
+      55,
+      6,
       5,
-      -3),
+      findFinalVelocity: true),
 ];
 
 class _SessionFourPracticeScreen extends StatefulWidget {
@@ -2815,7 +2589,6 @@ class _SessionFourPracticeScreenState
     extends State<_SessionFourPracticeScreen> {
   final Map<int, bool> _solved = {};
   final Map<int, bool> _wrong = {};
-  final Set<int> _logged = {};
   int _current = 0;
   late final List<TextEditingController> _ctrls;
 
@@ -2842,10 +2615,7 @@ class _SessionFourPracticeScreenState
     final scope = AppScope.of(context);
     scope.click();
     if (v == null) return;
-    final correct = (v - p.a).abs() < 0.01;
-    if (_logged.add(index)) {
-      scope.recordAttempt(lessonId: 4, correct: correct, source: 'practice');
-    }
+    final correct = (v - p.answer).abs() < 0.01;
     if (correct) {
       if (_solved[index] != true) scope.solvedOne();
       setState(() {
@@ -2967,14 +2737,18 @@ class _SessionFourPracticeScreenState
     final wrong = _wrong[index] == true;
     final dark = isDark(context);
     final badgeColor = const [C.red, C.orange, C.green, C.blue][index];
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
+    final given = p.findFinalVelocity
+        ? [
+            'vᵢ = ${fmt(p.vi)} m/s',
+            'a = ${fmt(p.a)} m/s²',
+            't = ${fmt(p.t)} s',
+          ]
+        : [
+            'vᵢ = ${fmt(p.vi)} m/s',
+            'v_f = ${fmt(p.vf)} m/s',
+            't = ${fmt(p.t)} s',
+          ];
+    return PracticeCardShell(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -3034,24 +2808,13 @@ class _SessionFourPracticeScreenState
                               fontWeight: FontWeight.w900,
                               letterSpacing: .5)),
                       const SizedBox(height: 4),
-                      Text('vᵢ = ${fmt(p.vi)} m/s',
-                          style: TextStyle(
-                              color: isDark(context) ? Colors.white : C.navy,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              height: 1.35)),
-                      Text('v_f = ${fmt(p.vf)} m/s',
-                          style: TextStyle(
-                              color: isDark(context) ? Colors.white : C.navy,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              height: 1.35)),
-                      Text('t = ${fmt(p.t)} s',
-                          style: TextStyle(
-                              color: isDark(context) ? Colors.white : C.navy,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              height: 1.35)),
+                      for (final line in given)
+                        Text(line,
+                            style: TextStyle(
+                                color: isDark(context) ? Colors.white : C.navy,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                height: 1.35)),
                     ]),
               ),
             ),
@@ -3069,7 +2832,7 @@ class _SessionFourPracticeScreenState
                   fontWeight: FontWeight.w900)),
         ),
         const SizedBox(height: 8),
-        Text('a = (vf − vi) ÷ t',
+        Text(p.findFinalVelocity ? 'vf = vi + a × t' : 'a = (vf − vi) ÷ t',
             style: TextStyle(
                 color: isDark(context) ? Colors.white : C.navy,
                 fontSize: 17,
@@ -3082,7 +2845,10 @@ class _SessionFourPracticeScreenState
               decoration: BoxDecoration(
                   color: const Color(0xFFFFC7D9),
                   borderRadius: BorderRadius.circular(999)),
-              child: Text(l10n(context, 'Acceleration', 'Akselerasyon'),
+              child: Text(
+                  p.findFinalVelocity
+                      ? l10n(context, 'Final velocity', 'Panghuling velocity')
+                      : l10n(context, 'Acceleration', 'Akselerasyon'),
                   style: const TextStyle(
                       color: C.navy,
                       fontSize: 12,
@@ -3107,7 +2873,7 @@ class _SessionFourPracticeScreenState
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                         color: C.navy.withValues(alpha: .5)),
-                    suffixText: ' m/s²',
+                    suffixText: p.findFinalVelocity ? ' m/s' : ' m/s²',
                     suffixStyle: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
@@ -3159,10 +2925,15 @@ class _SessionFourPracticeScreenState
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    l10n(
-                        context,
-                        'Not quite. Take vf − vi first, then divide by t. Watch the sign!',
-                        'Hindi pa tama. Kunin muna ang vf − vi, tapos hatiin sa t. Pansinin ang tanda!'),
+                    p.findFinalVelocity
+                        ? l10n(
+                            context,
+                            'Not quite. Use vf = vi + a × t. Multiply first, then add.',
+                            'Hindi pa tama. Gamitin ang vf = vi + a × t. I-multiply muna, tapos idagdag.')
+                        : l10n(
+                            context,
+                            'Not quite. Take vf − vi first, then divide by t. Watch the sign!',
+                            'Hindi pa tama. Kunin muna ang vf − vi, tapos hatiin sa t. Pansinin ang tanda!'),
                     style: const TextStyle(
                         color: Color(0xFFB41F07),
                         fontSize: 12.5,
@@ -3181,24 +2952,45 @@ class _SessionFourPracticeScreenState
             ),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('a = ( ${fmt(p.vf)} − ${fmt(p.vi)} ) ÷ ${fmt(p.t)}',
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800)),
-              Text('a = ${fmt(p.vf - p.vi)} ÷ ${fmt(p.t)}',
-                  style: const TextStyle(
-                      color: C.navy,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800)),
-              const SizedBox(height: 3),
-              Text(
-                  l10n(context, 'Acceleration = ${fmt(p.a)} m/s²',
-                      'Akselerasyon = ${fmt(p.a)} m/s²'),
-                  style: const TextStyle(
-                      color: Color(0xFF176B43),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900)),
+              if (p.findFinalVelocity) ...[
+                Text('vf = ${fmt(p.vi)} + ${fmt(p.a)} × ${fmt(p.t)}',
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+                Text('vf = ${fmt(p.vi)} + ${fmt(p.a * p.t)}',
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                    l10n(context, 'Final velocity = ${fmt(p.vf)} m/s',
+                        'Panghuling velocity = ${fmt(p.vf)} m/s'),
+                    style: const TextStyle(
+                        color: Color(0xFF176B43),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900)),
+              ] else ...[
+                Text('a = ( ${fmt(p.vf)} − ${fmt(p.vi)} ) ÷ ${fmt(p.t)}',
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+                Text('a = ${fmt(p.vf - p.vi)} ÷ ${fmt(p.t)}',
+                    style: const TextStyle(
+                        color: C.navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                    l10n(context, 'Acceleration = ${fmt(p.a)} m/s²',
+                        'Akselerasyon = ${fmt(p.a)} m/s²'),
+                    style: const TextStyle(
+                        color: Color(0xFF176B43),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900)),
+              ],
             ]),
           ),
           const SizedBox(height: 6),
@@ -3309,24 +3101,64 @@ class _S5Problem {
   final String vf;
   final String arrowColor;
   final String carEmoji;
-  final bool positive; // true = speeding up (positive acceleration)
-  const _S5Problem(
-      this.vi, this.vf, this.arrowColor, this.carEmoji, this.positive);
+  final bool positive; // true means acceleration is positive
+  final String explanation;
+  final String explanationTl;
+  const _S5Problem(this.vi, this.vf, this.arrowColor, this.carEmoji,
+      this.positive, this.explanation, this.explanationTl);
 }
 
 const _s5Problems = <_S5Problem>[
-  _S5Problem('5', '10', 'green', '🚗', true),
-  _S5Problem('30', '20', 'red', '🚙', false),
-  _S5Problem('10', '25', 'green', '🚗', true),
-  _S5Problem('40', '15', 'red', '🚙', false),
+  _S5Problem(
+    '5',
+    '10',
+    'green',
+    '🚗',
+    true,
+    'Δv = 10 − 5 = +5 m/s, so acceleration is positive. The object moves in the positive direction.',
+    'Δv = 10 − 5 = +5 m/s, kaya positibo ang akselerasyon. Gumagalaw ang bagay sa positibong direksiyon.',
+  ),
+  _S5Problem(
+    '30',
+    '20',
+    'red',
+    '🚙',
+    false,
+    'Δv = 20 − 30 = −10 m/s, so acceleration is negative. It moves in the positive direction but slows down.',
+    'Δv = 20 − 30 = −10 m/s, kaya negatibo ang akselerasyon. Gumagalaw ito sa positibong direksiyon ngunit bumabagal.',
+  ),
+  _S5Problem(
+    '-10',
+    '-25',
+    'red',
+    '🚙',
+    false,
+    'Δv = −25 − (−10) = −15 m/s, so acceleration is negative. It moves in the negative direction and speeds up.',
+    'Δv = −25 − (−10) = −15 m/s, kaya negatibo ang akselerasyon. Gumagalaw ito sa negatibong direksiyon at bumibilis.',
+  ),
+  _S5Problem(
+    '40',
+    '15',
+    'red',
+    '🚙',
+    false,
+    'Δv = 15 − 40 = −25 m/s, so acceleration is negative. It moves in the positive direction but slows down.',
+    'Δv = 15 − 40 = −25 m/s, kaya negatibo ang akselerasyon. Gumagalaw ito sa positibong direksiyon ngunit bumabagal.',
+  ),
 ];
 
 class _BlockyArrowPainter extends CustomPainter {
   final Color color;
-  const _BlockyArrowPainter(this.color);
+  final bool pointsLeft;
+  const _BlockyArrowPainter(this.color, {this.pointsLeft = false});
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (pointsLeft) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
     final paint = Paint()..color = color;
     // Straight shaft with slightly rounded ends.
     final shaftTop = size.height * 0.32;
@@ -3344,10 +3176,12 @@ class _BlockyArrowPainter extends CustomPainter {
       ..lineTo(shaftEnd - size.width * 0.05, size.height * 0.96)
       ..close();
     canvas.drawPath(path, paint);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BlockyArrowPainter old) => old.color != color;
+  bool shouldRepaint(_BlockyArrowPainter old) =>
+      old.color != color || old.pointsLeft != pointsLeft;
 }
 
 class _SideCarPainter extends CustomPainter {
@@ -3415,8 +3249,6 @@ class _SessionFivePracticeScreenState
   void _answer(int problem, bool chosenPositive) {
     if (_answers.containsKey(problem)) return;
     final correct = _s5Problems[problem].positive;
-    AppScope.of(context).recordAttempt(
-        lessonId: 5, correct: chosenPositive == correct, source: 'practice');
     setState(() => _answers[problem] = chosenPositive);
     if (chosenPositive == correct) {
       AppScope.of(context).solvedOne();
@@ -3538,14 +3370,7 @@ class _SessionFivePracticeScreenState
     final chosen = _answers[index];
     final correct = p.positive;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
+    return PracticeCardShell(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -3574,6 +3399,19 @@ class _SessionFivePracticeScreenState
             ),
           ),
         ]),
+        const SizedBox(height: 12),
+        Text(
+          l10n(
+            context,
+            'Choose the sign of acceleration. Assume time is positive; velocity signs show direction.',
+            'Piliin ang sign ng akselerasyon. Ipagpalagay na positibo ang oras; ipinapakita ng sign ng bilis ang direksiyon.',
+          ),
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.3,
+            color: dark ? Colors.white70 : C.navy,
+          ),
+        ),
         const SizedBox(height: 12),
         // Cars driving on a road scene, with an arrow between them.
         ClipRRect(
@@ -3642,6 +3480,7 @@ class _SessionFivePracticeScreenState
                         p.arrowColor == 'green'
                             ? const Color(0xFF3E8E50)
                             : const Color(0xFFF8332F),
+                        pointsLeft: !p.positive,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -3702,14 +3541,7 @@ class _SessionFivePracticeScreenState
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              l10n(
-                  context,
-                  p.positive
-                      ? 'Speeding up means positive acceleration.'
-                      : 'Slowing down means negative acceleration.',
-                  p.positive
-                      ? 'Pagbilis ang ibig sabihin ng positibong akselerasyon.'
-                      : 'Pagbagal ang ibig sabihin ng negatibong akselerasyon.'),
+              tagalog ? p.explanationTl : p.explanation,
               style: const TextStyle(
                   fontSize: 13,
                   height: 1.3,
@@ -3908,6 +3740,8 @@ class _S6Option {
 class _S6Problem {
   final String questionEn;
   final String questionTl;
+  final String explanationEn;
+  final String explanationTl;
   final List<_S6Option> options;
   final int correct;
   final double vStart;
@@ -3917,6 +3751,8 @@ class _S6Problem {
   const _S6Problem({
     required this.questionEn,
     required this.questionTl,
+    required this.explanationEn,
+    required this.explanationTl,
     required this.options,
     required this.correct,
     required this.vStart,
@@ -3948,52 +3784,72 @@ const _s6VelOptions5 = [
 
 const _s6Problems = <_S6Problem>[
   _S6Problem(
-    questionEn: 'What type of acceleration is shown in the graph?',
-    questionTl: 'Anong uri ng akselerasyon ang ipinapakita sa graph?',
+    questionEn: 'What type of acceleration is shown?',
+    questionTl: 'Anong uri ng akselerasyon ang ipinapakita?',
+    explanationEn:
+        'The red line rises from 0 m/s to 32 m/s, so velocity increases and acceleration is positive.',
+    explanationTl:
+        'Tumataas ang pulang linya mula 0 m/s hanggang 32 m/s, kaya tumataas ang velocity at positibo ang akselerasyon.',
     options: _s6AccelerationOptions,
     correct: 0,
-    vStart: 5,
-    vEnd: 30,
+    vStart: 0,
+    vEnd: 32,
     lineColor: Color(0xFFE03A2F),
     accent: Color(0xFF4C6FE8),
   ),
   _S6Problem(
-    questionEn: 'What type of acceleration is shown in the graph?',
-    questionTl: 'Anong uri ng akselerasyon ang ipinapakita sa graph?',
+    questionEn: 'What type of acceleration is shown?',
+    questionTl: 'Anong uri ng akselerasyon ang ipinapakita?',
+    explanationEn:
+        'The green line stays horizontal at 22 m/s, so velocity is constant and acceleration is zero.',
+    explanationTl:
+        'Pahalang ang berdeng linya sa 22 m/s, kaya pare-pareho ang velocity at zero ang akselerasyon.',
     options: _s6AccelerationOptions,
     correct: 2,
-    vStart: 20,
-    vEnd: 20,
+    vStart: 22,
+    vEnd: 22,
     lineColor: Color(0xFF27AE60),
     accent: C.green,
   ),
   _S6Problem(
-    questionEn: 'What type of acceleration is shown in the graph?',
-    questionTl: 'Anong uri ng akselerasyon ang ipinapakita sa graph?',
+    questionEn: 'What type of acceleration is shown?',
+    questionTl: 'Anong uri ng akselerasyon ang ipinapakita?',
+    explanationEn:
+        'The blue line falls from 32 m/s to 0 m/s, so velocity decreases and acceleration is negative.',
+    explanationTl:
+        'Bumababa ang asul na linya mula 32 m/s hanggang 0 m/s, kaya bumababa ang velocity at negatibo ang akselerasyon.',
     options: _s6AccelerationOptions,
     correct: 1,
-    vStart: 30,
-    vEnd: 10,
+    vStart: 32,
+    vEnd: 0,
     lineColor: Color(0xFF2F6FD8),
     accent: C.orange,
   ),
   _S6Problem(
     questionEn: 'What is the initial velocity at t = 0 s?',
     questionTl: 'Ano ang panimulang bilis sa t = 0 s?',
+    explanationEn:
+        'Initial velocity is read at t = 0 s, where the purple line starts at 10 m/s.',
+    explanationTl:
+        'Binabasa ang panimulang velocity sa t = 0 s, kung saan nagsisimula ang lilang linya sa 10 m/s.',
     options: _s6VelOptions4,
     correct: 1,
     vStart: 10,
-    vEnd: 30,
+    vEnd: 35,
     lineColor: Color(0xFF9B51E0),
     accent: C.yellow,
   ),
   _S6Problem(
     questionEn: 'What is the final velocity at t = 5 s?',
     questionTl: 'Ano ang panghuling bilis sa t = 5 s?',
+    explanationEn:
+        'Final velocity is read at t = 5 s, where the orange line ends at 5 m/s.',
+    explanationTl:
+        'Binabasa ang panghuling velocity sa t = 5 s, kung saan nagtatapos ang kahel na linya sa 5 m/s.',
     options: _s6VelOptions5,
-    correct: 2,
-    vStart: 30,
-    vEnd: 15,
+    correct: 1,
+    vStart: 22,
+    vEnd: 5,
     lineColor: Color(0xFFF2994A),
     accent: Color(0xFFF06AA7),
   ),
@@ -4002,6 +3858,10 @@ const _s6Problems = <_S6Problem>[
         "A car's velocity changes from 5 m/s to 15 m/s in 5 seconds. What type of acceleration is this?",
     questionTl:
         'Nagbago ang bilis ng sasakyan mula 5 m/s hanggang 15 m/s sa 5 segundo. Anong uri ng akselerasyon ito?',
+    explanationEn:
+        'Velocity increases from 5 m/s to 15 m/s, so the acceleration is positive.',
+    explanationTl:
+        'Tumataas ang velocity mula 5 m/s hanggang 15 m/s, kaya positibo ang akselerasyon.',
     options: _s6AccelerationOptions,
     correct: 0,
     vStart: 5,
@@ -4044,7 +3904,7 @@ class _S6GraphPainter extends CustomPainter {
     const top = 17.0;
     final bottom = size.height - 22.0;
     double xf(double t) => left + (t / 5) * (right - left);
-    double yf(double v) => bottom - (v / 32) * (bottom - top);
+    double yf(double v) => bottom - (v / 40) * (bottom - top);
 
     final grid = Paint()
       ..color = const Color(0xFFD7E0F0)
@@ -4052,7 +3912,7 @@ class _S6GraphPainter extends CustomPainter {
     for (final t in const [1.0, 2.0, 3.0, 4.0]) {
       canvas.drawLine(Offset(xf(t), top), Offset(xf(t), bottom), grid);
     }
-    for (final v in const [10.0, 20.0, 30.0]) {
+    for (final v in const [10.0, 20.0, 30.0, 40.0]) {
       canvas.drawLine(Offset(left, yf(v)), Offset(right, yf(v)), grid);
     }
 
@@ -4088,11 +3948,11 @@ class _S6GraphPainter extends CustomPainter {
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round);
 
-    for (final v in const [10.0, 20.0, 30.0]) {
+    for (final v in const [0.0, 10.0, 20.0, 30.0, 40.0]) {
       final tp = _s6Label(v.toStringAsFixed(0));
       tp.paint(canvas, Offset(left - tp.width - 3, yf(v) - tp.height / 2));
     }
-    for (final t in const [1.0, 2.0, 3.0, 4.0, 5.0]) {
+    for (final t in const [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]) {
       final tp = _s6Label(t.toStringAsFixed(0));
       tp.paint(canvas, Offset(xf(t) - tp.width / 2, bottom + 3.5));
     }
@@ -4139,12 +3999,7 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
 
   void _pick(int index, int option) {
     if (_picked[index] == option) return;
-    final firstPick = _picked[index] == null;
     final correct = option == _s6Problems[index].correct;
-    if (firstPick) {
-      AppScope.of(context)
-          .recordAttempt(lessonId: 6, correct: correct, source: 'practice');
-    }
     final wasCorrectPick = _picked[index] == _s6Problems[index].correct;
     setState(() => _picked[index] = option);
     if (correct && !wasCorrectPick && _counted.add(index)) {
@@ -4238,6 +4093,15 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
                 ? ListView(padding: const EdgeInsets.all(10), children: [
                     _scoreBanner(context, score),
                     const SizedBox(height: 9),
+                    if (score < _s6Problems.length) ...[
+                      BigButton(
+                        l10n(context, 'RETRY INCORRECT ANSWERS',
+                            'SUBUKAN MULI ANG MGA MALI'),
+                        color: C.yellow,
+                        onTap: _retryIncorrect,
+                      ),
+                      const SizedBox(height: 9),
+                    ],
                     BigButton(
                       l10n(context, 'NEXT: CHALLENGE', 'SUSUNOD: HAMON'),
                       color: C.orange,
@@ -4291,6 +4155,20 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
 
   void _next() => setState(() => _current++);
 
+  void _retryIncorrect() {
+    final missed = <int>[];
+    for (var i = 0; i < _s6Problems.length; i++) {
+      if (_picked[i] != _s6Problems[i].correct) missed.add(i);
+    }
+    if (missed.isEmpty) return;
+    setState(() {
+      for (final i in missed) {
+        _picked.remove(i);
+      }
+      _current = missed.first;
+    });
+  }
+
   Widget _problemCard(
       BuildContext context, int index, bool tagalog, bool dark) {
     final p = _s6Problems[index];
@@ -4298,14 +4176,7 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
     final answered = picked != null;
     final correct = answered && picked == p.correct;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFB6EBFF), width: 2),
-      ),
+    return PracticeCardShell(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
@@ -4383,6 +4254,17 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
               ),
             ),
           ]),
+          if (!correct) ...[
+            const SizedBox(height: 5),
+            Text(
+              tagalog ? p.explanationTl : p.explanationEn,
+              style: TextStyle(
+                color: dark ? Colors.white70 : C.navy.withValues(alpha: .78),
+                fontSize: 12.5,
+                height: 1.3,
+              ),
+            ),
+          ],
         ],
       ]),
     );
@@ -4480,14 +4362,7 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
   Widget _fillInTheBlanks(BuildContext context, bool tagalog, bool dark) {
     final allBlanksOk = _blanksChecked &&
         _blankCorrect.asMap().entries.every((e) => _blanks[e.key] == e.value);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: dark ? Colors.white24 : const Color(0xFFF06AA7), width: 2),
-      ),
+    return PracticeCardShell(
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -4576,8 +4451,8 @@ class _SessionSixPracticeScreenState extends State<_SessionSixPracticeScreen> {
                           'Tama lahat! Alam mo na ang mga graph ng akselerasyon!')
                       : l10n(
                           context,
-                          'Some blanks are wrong — tap them to change, then check again.',
-                          'May mali na patlang — pindutin ito upang palitan, saka suriing muli.'),
+                          'Some blanks are wrong. Correct answers: positive, zero, negative. Tap a blank to change it, then check again.',
+                          'May maling sagot. Mga tamang sagot: positibo, zero, negatibo. Pindutin ang patlang upang palitan, saka suriin muli.'),
                   style: TextStyle(
                       color: allBlanksOk
                           ? (dark ? const Color(0xFF7FDCA0) : C.green)

@@ -90,9 +90,10 @@ class _EnvPainter extends CustomPainter {
     final rail = Paint()
       ..color = color
       ..strokeWidth = 2;
-    c.drawLine(Offset(0, baseY - height), Offset(s.width, baseY - height), rail);
     c.drawLine(
-        Offset(0, baseY - height / 2), Offset(s.width, baseY - height / 2), rail);
+        Offset(0, baseY - height), Offset(s.width, baseY - height), rail);
+    c.drawLine(Offset(0, baseY - height / 2),
+        Offset(s.width, baseY - height / 2), rail);
     _repeat(s, 22, off, (x, k) {
       c.drawRect(Rect.fromLTWH(x - 1.5, baseY - height, 3, height),
           Paint()..color = color);
@@ -151,8 +152,7 @@ class _EnvPainter extends CustomPainter {
     final hill = Paint()..color = const Color(0xFF81C784);
     final path = Path()..moveTo(0, gy);
     for (double x = 0; x <= s.width; x += 10) {
-      path.lineTo(
-          x, gy - 18 - 10 * math.sin((x + off * 0.1) / 40));
+      path.lineTo(x, gy - 18 - 10 * math.sin((x + off * 0.1) / 40));
     }
     path
       ..lineTo(s.width, gy)

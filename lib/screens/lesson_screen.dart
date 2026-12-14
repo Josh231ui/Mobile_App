@@ -10,11 +10,23 @@ import '../widgets/session_page_navigation.dart';
 import 'force_motion_explore_screen.dart';
 import 'graph_screen.dart';
 import 'lab_screen.dart';
+import 'lesson_media_screen.dart';
 import 'whatif_screen.dart';
 
 class LessonScreen extends StatelessWidget {
   final Lesson lesson;
   const LessonScreen({super.key, required this.lesson});
+
+  Widget _headerTitle(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.speed_rounded, color: Colors.white, size: 22),
+        const SizedBox(width: 8),
+        Text(l10n(context, 'Session ${lesson.id}', 'Sesyon ${lesson.id}')),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,9 +36,7 @@ class LessonScreen extends StatelessWidget {
       final prerequisite = levels[lesson.difficulty - 2].nameFor(s.tagalog);
       return Scaffold(
         appBar: AppBar(
-            actions: const [SessionHomeButton()],
-            title: Text(
-                l10n(context, 'Session ${lesson.id}', 'Sesyon ${lesson.id}'))),
+            actions: const [SessionHomeButton()], title: _headerTitle(context)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -61,8 +71,7 @@ class LessonScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         actions: const [SessionHomeButton()],
-        title:
-            Text(l10n(context, 'Session ${lesson.id}', 'Sesyon ${lesson.id}')),
+        title: _headerTitle(context),
       ),
       bottomNavigationBar: SessionPageNavigationBar(
         sessionId: lesson.id,
@@ -221,6 +230,8 @@ class LessonScreen extends StatelessWidget {
                             'nagbabago ang velocity')),
                   ]);
                 }),
+                const SizedBox(height: 10),
+                const _LessonMediaButton(sessionId: 1),
                 const SizedBox(height: 14),
                 _LearnSectionTitle(
                     title: l10n(context, 'KEY TERMS', 'MAHAHALAGANG TERMINO'),
@@ -462,6 +473,8 @@ class _SessionThreeLessonContent extends StatelessWidget {
           ),
         ]);
       }),
+      const SizedBox(height: 12),
+      const _LessonMediaButton(sessionId: 3),
       const SizedBox(height: 12),
       LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth >= 600) {
@@ -1008,6 +1021,8 @@ class _SessionFourLessonContentState extends State<_SessionFourLessonContent> {
           }),
         ]),
       ),
+      const SizedBox(height: 12),
+      const _LessonMediaButton(sessionId: 4),
       const SizedBox(height: 12),
       _LearnSectionTitle(
         title: l10n(
@@ -2564,6 +2579,8 @@ class _SessionTwoLessonContentState extends State<_SessionTwoLessonContent> {
           ),
         ]),
       ),
+      const SizedBox(height: 14),
+      const _LessonMediaButton(sessionId: 2),
       const SizedBox(height: 14),
       _LearnSectionTitle(
         title: l10n(
@@ -4204,7 +4221,23 @@ class _AccelerationTypeCardState extends State<_AccelerationTypeCard>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    if (AppScope.of(context).animation) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller
+        ..stop()
+        ..value = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -4676,7 +4709,23 @@ class _ReviewExampleState extends State<_ReviewExample>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2500),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    if (AppScope.of(context).animation) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller
+        ..stop()
+        ..value = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -5231,4 +5280,80 @@ class _LessonSkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LessonSkyPainter oldDelegate) => false;
+}
+
+class _LessonMediaButton extends StatelessWidget {
+  const _LessonMediaButton({required this.sessionId});
+
+  final int sessionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasComics = sessionId == 1 || sessionId == 2;
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => LessonMediaScreen(sessionId: sessionId),
+          ),
+        ),
+        style: FilledButton.styleFrom(
+          padding: EdgeInsets.zero,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          minimumSize: const Size(0, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [C.navy, C.purple],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: C.purple.withValues(alpha: .28),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  hasComics
+                      ? Icons.perm_media_rounded
+                      : Icons.play_circle_fill_rounded,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  l10n(
+                    context,
+                    hasComics ? 'VIDEOS & COMICS' : 'VIDEO',
+                    hasComics ? 'MGA VIDEO AT KOMIKS' : 'VIDEO',
+                  ),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: .4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

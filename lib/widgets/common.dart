@@ -43,12 +43,12 @@ const Map<String, String> _tagalogUi = {
   'GO BACK': 'BUMALIK',
   'MARKED AS COMPLETE': 'NAKUMPLETO NA',
   'MARK AS COMPLETE': 'MARKAHAN BILANG TAPOS',
-  'CONTINUE →': 'IPAGPATULOY →',
-  'NEXT →': 'SUSUNOD →',
+  'CONTINUE': 'IPAGPATULOY',
+  'NEXT': 'SUSUNOD',
   'FINISH': 'TAPUSIN',
   'REVIEW': 'BALIKAN',
   'CHECK ANSWER': 'SURIIN ANG SAGOT',
-  'NEXT PROBLEM →': 'SUSUNOD NA PROBLEMA →',
+  'NEXT PROBLEM': 'SUSUNOD NA PROBLEMA',
   'TRY AGAIN': 'SUBUKAN MULI',
   'REVIEW LESSON': 'BALIKAN ANG ARALIN',
   'BACK TO HOME': 'BUMALIK SA PANGUNAHING PAHINA',
@@ -184,6 +184,19 @@ void goReplace(BuildContext context, Widget page) {
   Navigator.of(context).pushReplacement(appRoute<void>(context, page));
 }
 
+/// App-bar action that returns to the main app screen.
+class SessionHomeButton extends StatelessWidget {
+  const SessionHomeButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: l10n(context, 'Home', 'Tahanan'),
+        icon: const Icon(Icons.home_rounded),
+        onPressed: () =>
+            Navigator.of(context).popUntil((route) => route.isFirst),
+      );
+}
+
 // ---------------- basic widgets ----------------
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -225,6 +238,82 @@ class AppCard extends StatelessWidget {
     );
     if (onTap == null) return box;
     return GestureDetector(onTap: onTap, child: box);
+  }
+}
+
+/// Shared outer frame for session practice cards.
+///
+/// A thin gradient rim and soft shadow sit around a white-to-sky inner panel so
+/// all session practices use the same card language.
+class PracticeCardShell extends StatelessWidget {
+  const PracticeCardShell({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.scrollable = true,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// When the card is given a bounded height, keep its content scrollable so
+  /// taller practice questions do not overflow on short screens.
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [C.sky.withValues(alpha: .55), C.blue.withValues(alpha: .25)]
+              : [C.blue, C.sky],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (dark ? Colors.black : C.blue).withValues(alpha: .28),
+            blurRadius: 20,
+            offset: const Offset(0, 9),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(3),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(19),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark
+                ? [Colors.black, const Color(0xFF101A30)]
+                : [Colors.white, const Color(0xFFF3FAFF)],
+          ),
+          border: Border.all(
+            color: dark ? Colors.white12 : Colors.white.withValues(alpha: .8),
+          ),
+        ),
+        child: scrollable
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  final minHeight = constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : 0.0;
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minHeight),
+                      child: child,
+                    ),
+                  );
+                },
+              )
+            : child,
+      ),
+    );
   }
 }
 
@@ -338,6 +427,202 @@ class BigButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Unified challenge/quiz intro used by every session (1-8): a dark card
+/// with a blue accent bar + title, grey description and a yellow START
+/// button, followed by a row of dark stat chips.
+class ChallengeIntroCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final String startLabel;
+  final VoidCallback onStart;
+  final List<String> stats;
+  final VoidCallback? onHowToPlay;
+  const ChallengeIntroCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.startLabel,
+    required this.onStart,
+    required this.stats,
+    this.onHowToPlay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFF10192E),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 5,
+              height: 34,
+              margin: const EdgeInsets.only(right: 10, top: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFF3E8EFA),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      height: 1.2)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(description,
+              style: const TextStyle(
+                  color: Color(0xFF9FB2CC), fontSize: 14.5, height: 1.45)),
+          if (onHowToPlay != null) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onHowToPlay,
+                icon: const Icon(Icons.help_outline_rounded, size: 18),
+                label: Text(l10n(context, 'How to Play', 'Paano Laruin')),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFBFD4F2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton(
+              onPressed: onStart,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFF6C445),
+                foregroundColor: C.navy,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text(startLabel,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w900)),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Row(children: [
+        for (var i = 0; i < stats.length; i++)
+          Expanded(
+            child: Container(
+              margin: EdgeInsets.only(right: i == stats.length - 1 ? 0 : 8),
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E3053),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Text(stats[i],
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900)),
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// Shared "How to Play" dialog used by the session challenges.
+Future<void> showHowToPlayDialog(
+  BuildContext context, {
+  required String title,
+  required List<String> steps,
+  String? example,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: cardColor(context),
+      title: Row(children: [
+        const Icon(Icons.sports_esports_rounded, color: C.purple),
+        const SizedBox(width: 8),
+        Expanded(child: Text(title)),
+      ]),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < steps.length; i++)
+              _howToPlayStep(context, '${i + 1}', steps[i]),
+            if (example != null) ...[
+              const SizedBox(height: 2),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: C.yellow.withValues(alpha: .18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: C.yellow.withValues(alpha: .55)),
+                ),
+                child: Text(
+                  example,
+                  style: TextStyle(
+                      color: ink(context),
+                      fontSize: 12,
+                      height: 1.35,
+                      fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n(context, 'GOT IT', 'NAINTINDIHAN KO')),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _howToPlayStep(BuildContext context, String number, String text) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      CircleAvatar(
+        radius: 11,
+        backgroundColor: C.blue,
+        child: Text(number,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold)),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(text,
+            style: TextStyle(color: ink(context), fontSize: 13, height: 1.35)),
+      ),
+    ]),
+  );
 }
 
 class SessionContinueBar extends StatelessWidget {
@@ -1003,4 +1288,351 @@ class CarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return VehicleWidget(type: VehicleType.car, width: width, color: color);
   }
+}
+
+/// Cartoon roadside scene shared by the road-race challenges.
+/// It paints the sky, sun, clouds, hills, trees, the road and a finish flag,
+/// then places the star stops and the car along the road.
+class RoadRaceScene extends StatelessWidget {
+  final int progress;
+  final int stops;
+
+  const RoadRaceScene({super.key, required this.progress, this.stops = 9});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = isDark(context);
+    return LayoutBuilder(builder: (context, constraints) {
+      final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 88.0;
+      final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
+      final roadTop = h * .58;
+      final roadBot = h * .80;
+      final roadMid = (roadTop + roadBot) / 2;
+      final star = math
+          .min(math.min(h * .135, w * .06), 48.0)
+          .clamp(18.0, 48.0)
+          .toDouble();
+      final carW = math
+          .min(math.min(h * .30, w * .18), 96.0)
+          .clamp(44.0, 96.0)
+          .toDouble();
+      final carH = carW * .42;
+      // Star stops run from 22% to 80% of the lane; the car waits at the
+      // start line (7.5%) until the first correct answer.
+      double centerFrac(int i) => i <= 0 ? .075 : .22 + (i - 1) * .0725;
+
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+              color: dark ? const Color(0xFF3A4A6B) : const Color(0xFF7CC5E8),
+              width: 1.5),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12.5),
+          child: Stack(children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _RoadRaceScenePainter(dark: dark)),
+            ),
+            for (var i = 1; i <= stops; i++)
+              Positioned(
+                left: centerFrac(i) * w - star / 2,
+                top: roadMid - star / 2,
+                width: star,
+                height: star,
+                child: _starStop(star, i <= progress),
+              ),
+            Positioned(
+              right: w * .008,
+              top: roadTop - star * .35,
+              width: star * 1.7,
+              height: roadBot - roadTop + star * .35,
+              child: const CustomPaint(painter: _RaceFlagPainter()),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              left: centerFrac(progress) * w - carW / 2,
+              top: roadMid - carH / 2,
+              width: carW,
+              height: carH,
+              child: VehicleWidget(
+                type: VehicleType.car,
+                width: carW,
+                color: C.red,
+              ),
+            ),
+          ]),
+        ),
+      );
+    });
+  }
+
+  Widget _starStop(double size, bool done) => Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done ? C.yellow : Colors.white,
+          border: Border.all(
+              color: done ? const Color(0xFFE9A912) : const Color(0xFFB9C6D6),
+              width: size * .075),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: .12),
+                blurRadius: 3,
+                offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Icon(
+          Icons.star_rounded,
+          size: size * .6,
+          color: done ? Colors.white : const Color(0xFFB9C6D6),
+        ),
+      );
+}
+
+class _RoadRaceScenePainter extends CustomPainter {
+  _RoadRaceScenePainter({required this.dark});
+
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final roadTop = h * .58;
+    final roadBot = h * .80;
+
+    // sky
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF0B1B36), Color(0xFF1B4A70)]
+              : const [Color(0xFF8ED8FF), Color(0xFFE2F7FF)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // sun / moon
+    final sun = Offset(w * .87, h * .16);
+    if (dark) {
+      canvas.drawCircle(sun, h * .05, Paint()..color = const Color(0xFFEAF2FF));
+    } else {
+      canvas.drawCircle(sun, h * .105,
+          Paint()..color = const Color(0xFFFFE66D).withValues(alpha: .28));
+      canvas.drawCircle(sun, h * .07,
+          Paint()..color = const Color(0xFFFFDE59).withValues(alpha: .55));
+      canvas.drawCircle(sun, h * .05, Paint()..color = const Color(0xFFFFD93D));
+    }
+
+    // clouds
+    final cloudAlpha = dark ? .10 : .9;
+    _cloudShape(canvas, Offset(w * .14, h * .22), h * .05,
+        Colors.white.withValues(alpha: cloudAlpha));
+    _cloudShape(canvas, Offset(w * .37, h * .39), h * .036,
+        Colors.white.withValues(alpha: cloudAlpha * .9));
+    _cloudShape(canvas, Offset(w * .66, h * .13), h * .042,
+        Colors.white.withValues(alpha: cloudAlpha * .95));
+
+    // far hills
+    final far = Paint()
+      ..color = dark ? const Color(0xFF1B3F37) : const Color(0xFF9FE3B4);
+    canvas.drawOval(
+        Rect.fromLTRB(-w * .3, roadTop - h * .22, w * .55, roadTop + h * .10),
+        far);
+    canvas.drawOval(
+        Rect.fromLTRB(w * .42, roadTop - h * .26, w * 1.35, roadTop + h * .10),
+        far);
+
+    // trees behind the road
+    _treeShape(canvas, Offset(w * .05, roadTop + 1), h * .17, dark: dark);
+    _pineShape(canvas, Offset(w * .95, roadTop), h * .16, dark: dark);
+    _treeShape(canvas, Offset(w * .28, roadTop - h * .10), h * .10, dark: dark);
+    _treeShape(canvas, Offset(w * .73, roadTop - h * .13), h * .09, dark: dark);
+
+    // grass ground
+    final grassRect = Rect.fromLTWH(0, roadTop + 2, w, h - roadTop - 2);
+    canvas.drawRect(
+      grassRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF1D4A34), Color(0xFF143527)]
+              : const [Color(0xFF8BDF7B), Color(0xFF59C459)],
+        ).createShader(grassRect),
+    );
+
+    // road
+    final roadRect = Rect.fromLTWH(0, roadTop, w, roadBot - roadTop);
+    canvas.drawRect(
+        roadRect,
+        Paint()
+          ..color = dark ? const Color(0xFF2A3342) : const Color(0xFF5B6472));
+    canvas.drawRect(
+      Rect.fromLTWH(0, roadTop, w, (roadBot - roadTop) * .20),
+      Paint()..color = dark ? const Color(0xFF232B38) : const Color(0xFF4E5765),
+    );
+    final whiteLine = Colors.white.withValues(alpha: dark ? .45 : .9);
+    canvas.drawRect(
+        Rect.fromLTWH(0, roadTop + 5, w, 2), Paint()..color = whiteLine);
+    canvas.drawRect(
+        Rect.fromLTWH(0, roadBot - 7, w, 2), Paint()..color = whiteLine);
+    final dashPaint = Paint()
+      ..color = Colors.white.withValues(alpha: dark ? .35 : .8);
+    final dashW = (w * .03).clamp(10.0, 18.0);
+    for (var x = 4.0; x < w - 4; x += dashW * 1.9) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, (roadTop + roadBot) / 2 - 1.7, dashW, 3.4),
+            const Radius.circular(2)),
+        dashPaint,
+      );
+    }
+
+    // foreground grass details
+    _bushShape(canvas, Offset(w * .08, h * .92), h * .05, dark: dark);
+    _bushShape(canvas, Offset(w * .33, h * .96), h * .038, dark: dark);
+    _bushShape(canvas, Offset(w * .86, h * .93), h * .045, dark: dark);
+    if (!dark) {
+      _flowerShape(canvas, Offset(w * .20, h * .90), h * .022);
+      _flowerShape(canvas, Offset(w * .63, h * .95), h * .018);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoadRaceScenePainter old) => old.dark != dark;
+}
+
+class _RaceFlagPainter extends CustomPainter {
+  const _RaceFlagPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final poleX = w * .16;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(poleX - 1.5, h * .05, 3, h * .92),
+          const Radius.circular(2)),
+      Paint()..color = const Color(0xFF4B5563),
+    );
+    final rect = Rect.fromLTWH(poleX + 1.5, h * .08, w * .78, h * .44);
+    const cols = 4;
+    const rows = 3;
+    final cw = rect.width / cols;
+    final ch = rect.height / rows;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+              rect.left + c * cw, rect.top + r * ch, cw + .5, ch + .5),
+          Paint()
+            ..color = (r + c).isEven ? Colors.white : const Color(0xFF1F2937),
+        );
+      }
+    }
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFF374151).withValues(alpha: .5),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+void _cloudShape(Canvas canvas, Offset c, double r, Color color) {
+  final paint = Paint()..color = color;
+  canvas.drawCircle(Offset(c.dx - r * 1.15, c.dy + r * .12), r * .7, paint);
+  canvas.drawCircle(Offset(c.dx, c.dy - r * .35), r, paint);
+  canvas.drawCircle(Offset(c.dx + r * 1.1, c.dy + r * .05), r * .78, paint);
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(
+          center: Offset(c.dx, c.dy + r * .35),
+          width: r * 3.6,
+          height: r * 1.05),
+      Radius.circular(r * .55),
+    ),
+    paint,
+  );
+}
+
+void _treeShape(Canvas canvas, Offset base, double s, {required bool dark}) {
+  final trunk = Paint()
+    ..color = dark ? const Color(0xFF5A4026) : const Color(0xFF8A5A2B);
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(
+          center: Offset(base.dx, base.dy - s * .28),
+          width: s * .17,
+          height: s * .6),
+      Radius.circular(s * .06),
+    ),
+    trunk,
+  );
+  final darkLeaf = Paint()
+    ..color = dark ? const Color(0xFF245F3A) : const Color(0xFF3FA34D);
+  final lightLeaf = Paint()
+    ..color = dark ? const Color(0xFF2E7A48) : const Color(0xFF5CC55E);
+  canvas.drawCircle(
+      Offset(base.dx - s * .20, base.dy - s * .62), s * .30, darkLeaf);
+  canvas.drawCircle(
+      Offset(base.dx + s * .22, base.dy - s * .66), s * .28, lightLeaf);
+  canvas.drawCircle(Offset(base.dx, base.dy - s * .90), s * .33, lightLeaf);
+  canvas.drawCircle(
+      Offset(base.dx - s * .02, base.dy - s * .74), s * .30, darkLeaf);
+}
+
+void _pineShape(Canvas canvas, Offset base, double s, {required bool dark}) {
+  final trunk = Paint()
+    ..color = dark ? const Color(0xFF4A3520) : const Color(0xFF7A4E26);
+  canvas.drawRect(
+      Rect.fromLTWH(base.dx - s * .045, base.dy - s * .22, s * .09, s * .24),
+      trunk);
+  final leaf = Paint()
+    ..color = dark ? const Color(0xFF2A6B42) : const Color(0xFF2F9E55);
+  for (var i = 0; i < 3; i++) {
+    final topY = base.dy - s * (0.95 - i * 0.24);
+    final bottomY = base.dy - s * (0.42 - i * 0.20);
+    final half = s * (0.20 + i * 0.10);
+    final path = Path()
+      ..moveTo(base.dx, topY)
+      ..lineTo(base.dx - half, bottomY)
+      ..lineTo(base.dx + half, bottomY)
+      ..close();
+    canvas.drawPath(path, leaf);
+  }
+}
+
+void _bushShape(Canvas canvas, Offset c, double r, {required bool dark}) {
+  final paint = Paint()
+    ..color = dark ? const Color(0xFF245E3D) : const Color(0xFF46B25A);
+  canvas.drawCircle(Offset(c.dx - r, c.dy), r * .8, paint);
+  canvas.drawCircle(Offset(c.dx + r * .9, c.dy), r * .7, paint);
+  canvas.drawCircle(c, r, paint);
+}
+
+void _flowerShape(Canvas canvas, Offset c, double r) {
+  final stem = Paint()
+    ..color = const Color(0xFF3E9B48)
+    ..strokeWidth = r * .35
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(c, Offset(c.dx, c.dy + r * 1.8), stem);
+  final petal = Paint()..color = const Color(0xFFFF7FA8);
+  for (var i = 0; i < 5; i++) {
+    final a = i * math.pi * 2 / 5;
+    canvas.drawCircle(
+        Offset(c.dx + math.cos(a) * r * .55, c.dy + math.sin(a) * r * .55),
+        r * .5,
+        petal);
+  }
+  canvas.drawCircle(c, r * .42, Paint()..color = const Color(0xFFFFD93D));
 }

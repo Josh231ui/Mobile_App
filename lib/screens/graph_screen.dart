@@ -125,42 +125,30 @@ class _GraphScreenState extends State<GraphScreen>
   // ---------------------------------------------------------------- header
   PreferredSizeWidget _appBar() {
     return AppBar(
+      leading: IconButton(
+        tooltip: l10n(context, 'Back', 'Bumalik'),
+        onPressed: () => Navigator.of(context).maybePop(),
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+      leadingWidth: 44,
       actions: const [SessionHomeButton()],
-      automaticallyImplyLeading: false,
       toolbarHeight: 64,
-      titleSpacing: 12,
+      titleSpacing: 8,
       backgroundColor: const Color(0xFF1B3F9E),
-      title: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: C.yellow, width: 2.5),
-          ),
-          child: const Icon(Icons.search_rounded, color: C.blue, size: 24),
-        ),
-        const SizedBox(width: 9),
-        const Expanded(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(
-                  text: 'EXPLORE: ',
-                  style: TextStyle(
-                      color: C.yellow,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900)),
-              TextSpan(
-                  text: 'Acceleration Graph Simulator',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900)),
-            ]),
-          ),
-        ),
-      ]),
+      title: const Text.rich(
+        TextSpan(children: [
+          TextSpan(
+              text: 'EXPLORE: ',
+              style: TextStyle(
+                  color: C.yellow, fontSize: 16, fontWeight: FontWeight.w900)),
+          TextSpan(
+              text: 'Acceleration Graph Simulator',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900)),
+        ]),
+      ),
     );
   }
 

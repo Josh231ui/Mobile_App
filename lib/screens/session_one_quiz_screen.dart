@@ -52,34 +52,67 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
 
   final Map<int, List<String>> _choiceExplanations = const {
     0: [
-      'Distance traveled over time describes speed, not acceleration.',
-      'Correct! Acceleration describes how quickly velocity changes over time.',
-      'Mass measures how much matter an object contains.',
-      'Size describes an object’s dimensions, not its acceleration.',
+      'Distance tells how far an object travels, not how its velocity changes.',
+      'Correct! Acceleration is the rate of change of velocity over time.',
+      'Time is part of the acceleration formula, but acceleration does not describe total time.',
+      'Position tells where an object is, not how quickly its velocity changes.',
     ],
     1: [
-      'm/s is a unit of speed or velocity. Acceleration is velocity change per second.',
-      'km/h is commonly used for speed, not acceleration.',
-      'Correct! (m/s) per second is m/s².',
-      'Kilograms measure mass, not acceleration.',
+      'A parked bao-bao has no change in velocity, so it is not accelerating.',
+      'Steady velocity means zero change in velocity, so acceleration is zero.',
+      'Correct! Slowing down changes velocity, so the bao-bao is accelerating.',
+      'Staying in the same position means no motion and no acceleration.',
     ],
     2: [
-      'Correct! Speeding up, slowing down, or changing direction means velocity changes.',
-      'An object at rest has no motion, but a changing velocity describes acceleration.',
-      'Velocity can change while speed stays constant if direction changes.',
-      'Mass is not what defines acceleration.',
+      'Correct! Increasing from 5 m/s to 10 m/s means the bao-bao speeds up.',
+      'Slowing down would mean velocity decreases, but it increased.',
+      'The bao-bao is moving, not at rest.',
+      'Constant velocity means velocity stays the same, but it changed.',
     ],
     3: [
-      'Initial velocity is the starting velocity, not the duration.',
-      'Final velocity is the ending velocity, not the duration.',
-      'Correct! Time tells how long the velocity changes.',
-      'Distance tells how far an object travels, not how long the change takes.',
+      'Even at constant speed, a change in direction changes velocity.',
+      'Moving is not enough; acceleration depends on a change in velocity.',
+      'Correct! Turning changes direction, so the velocity changes.',
+      'The speed does not become zero; it stays at 20 m/s.',
     ],
     4: [
-      'Check it: 2 × 4 = 8 m/s, not the 20 m/s change in velocity.',
-      'Check it: 4 × 4 = 16 m/s, not the 20 m/s change in velocity.',
-      'Correct! a = (20 − 0) ÷ 4 = 20 ÷ 4 = 5 m/s².',
-      'Check it: 8 × 4 = 32 m/s, not the 20 m/s change in velocity.',
+      'Acceleration also happens when an object slows down or changes direction.',
+      'Correct! Slowing down changes velocity over time, so it is acceleration.',
+      'An object can accelerate while moving or stopping; it does not need to stop first.',
+      'Acceleration is about velocity change, not just position change.',
+    ],
+  };
+
+  final Map<int, List<String>> _choiceExplanationsTl = const {
+    0: [
+      'Ipinapakita ng distansiya kung gaano kalayo ang nilakbay, hindi kung paano nagbabago ang velocity.',
+      'Tama! Ang acceleration ay ang rate ng pagbabago ng velocity sa paglipas ng panahon.',
+      'Bahagi ang oras ng formula ng acceleration, pero hindi ito ang inilalarawan ng acceleration.',
+      'Ipinapakita ng posisyon kung nasaan ang bagay, hindi kung gaano kabilis nagbabago ang velocity nito.',
+    ],
+    1: [
+      'Ang nakaparadang bao-bao ay walang pagbabago sa velocity, kaya hindi ito nag-aaccelerate.',
+      'Kung hindi nagbabago ang velocity, sero ang acceleration.',
+      'Tama! Ang pagbagal ay pagbabago ng velocity, kaya nag-aaccelerate ang bao-bao.',
+      'Ang manatili sa parehong posisyon ay walang galaw at walang acceleration.',
+    ],
+    2: [
+      'Tama! Ang pagtaas mula 5 m/s patungong 10 m/s ay nangangahulugang bumibilis ang bao-bao.',
+      'Ang pagbagal ay nangangahulugang bumababa ang velocity, pero tumaas ito.',
+      'Gumagalaw ang bao-bao, hindi ito nakapahinga.',
+      'Ang constant velocity ay nangangahulugang hindi nagbabago ang velocity, pero nagbago ito.',
+    ],
+    3: [
+      'Kahit pareho ang bilis, ang pagbabago ng direksyon ay pagbabago ng velocity.',
+      'Hindi sapat ang gumagalaw; nakadepende ang acceleration sa pagbabago ng velocity.',
+      'Tama! Ang pagliko ay nagbabago ng direksyon, kaya nagbabago ang velocity.',
+      'Hindi nagiging sero ang bilis; nananatili ito sa 20 m/s.',
+    ],
+    4: [
+      'Nangyayari rin ang acceleration kapag bumagal o nagbago ng direksyon ang isang bagay.',
+      'Tama! Binabago ng pagbagal ang velocity sa paglipas ng panahon, kaya ito ay acceleration.',
+      'Maaaring mag-accelerate ang bagay habang gumagalaw o habang humihinto; hindi kailangang huminto muna.',
+      'Tungkol sa pagbabago ng velocity ang acceleration, hindi lamang sa pagbabago ng posisyon.',
     ],
   };
 
@@ -93,22 +126,32 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
     if (_selected != null) return;
     AppScope.of(context).click();
     final question = _questions[_index];
-    AppScope.of(context).recordAttempt(
-        lessonId: question.lessonId,
-        correct: option == question.answer,
-        source: 'quiz');
     setState(() {
       _selected = option;
       _picks[_index] = option;
       if (option == question.answer) _score++;
     });
+    _scrollToBottom();
+  }
+
+  void _scrollToTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-      );
+      if (!mounted || !_scroll.hasClients) return;
+      final duration = AppScope.of(context).animation
+          ? const Duration(milliseconds: 280)
+          : Duration.zero;
+      _scroll.animateTo(0, duration: duration, curve: Curves.easeOutCubic);
+    });
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final duration = AppScope.of(context).animation
+          ? const Duration(milliseconds: 320)
+          : Duration.zero;
+      _scroll.animateTo(_scroll.position.maxScrollExtent,
+          duration: duration, curve: Curves.easeOutCubic);
     });
   }
 
@@ -118,12 +161,14 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
         _index++;
         _selected = null;
       });
+      _scrollToTop();
       return;
     }
     final state = AppScope.of(context);
     state.recordChallenge(_score, total: _questions.length, sessionId: 1);
     state.completeLesson(1);
     setState(() => _finished = true);
+    _scrollToTop();
   }
 
   void _retry() {
@@ -136,6 +181,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
         _picks[i] = null;
       }
     });
+    _scrollToTop();
   }
 
   @override
@@ -182,14 +228,17 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
           label: l10n(context, 'START QUIZ', 'SIMULAN ANG PAGSUSULIT'),
           icon: Icons.play_arrow_rounded,
           colors: const [_quizBlue, Color(0xFF35A7F0)],
-          onTap: () => setState(() => _started = true),
+          onTap: () {
+            setState(() => _started = true);
+            _scrollToTop();
+          },
         ),
         const SizedBox(height: 9),
         Text(
           l10n(
               context,
-              'Answer ${_questions.length} questions. Every correct answer earns a star.',
-              'Sagutin ang ${_questions.length} tanong. Bawat tamang sagot ay may bituin.'),
+              'Answer ${_questions.length} questions. Every correct answer earns 1 point.',
+              'Sagutin ang ${_questions.length} tanong. Bawat tamang sagot ay 1 puntos.'),
           textAlign: TextAlign.center,
           style: TextStyle(
               color: subText(context),
@@ -262,7 +311,12 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
         'Ano ang akselerasyon',
         C.blue
       ),
-      (Icons.straighten_rounded, 'The unit m/s²', 'Ang yunit na m/s²', C.teal),
+      (
+        Icons.alt_route_rounded,
+        'Speeding up, slowing down, and turning',
+        'Pagbilis, pagbagal, at pagliko',
+        C.teal
+      ),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 6),
@@ -330,7 +384,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Row(children: [
-                  Text(tagalog ? 'Paggamit ng ' : 'Using ',
+                  Text(tagalog ? 'Balik-aral: ' : 'Review: ',
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 13,
@@ -362,10 +416,10 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
       children: [
         _progressHeader(dark),
         const SizedBox(height: 12),
-        _questionCard(question, tagalog, dark),
+        _questionCard(question, tagalog),
         const SizedBox(height: 11),
         for (var i = 0; i < question.options.length; i++)
-          _optionTile(question, i, tagalog, dark),
+          _optionTile(question, i, tagalog),
         if (answered) ...[
           const SizedBox(height: 4),
           _feedbackCard(question, explanations, correct, tagalog, dark),
@@ -411,7 +465,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
           const Spacer(),
           const Icon(Icons.star_rounded, color: C.yellow, size: 19),
           const SizedBox(width: 3),
-          Text('$_score',
+          Text('$_score/${_questions.length}',
               style: TextStyle(
                   color: ink(context),
                   fontSize: 14,
@@ -451,7 +505,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
         : (dark ? const Color(0xFF9E4B4B) : const Color(0xFFF3A6A2));
   }
 
-  Widget _questionCard(Quiz question, bool tagalog, bool dark) {
+  Widget _questionCard(Quiz question, bool tagalog) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -501,80 +555,65 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   height: 1.3)),
-          if (_index == 4) ...[
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
-              decoration: BoxDecoration(
-                color: dark ? const Color(0xFF1B3358) : const Color(0xFFEAF5FF),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: const Color(0xFFB6DCF6)),
-              ),
-              child: Center(
-                  child: _FormulaText(color: ink(context), fontSize: 16)),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _optionTile(Quiz question, int option, bool tagalog, bool dark) {
+  Widget _optionTile(Quiz question, int option, bool tagalog) {
     final picked = _selected == option;
     final showCorrect = _selected != null && option == question.answer;
     final wrong = picked && option != question.answer;
+    final answered = _selected != null;
     final letter = String.fromCharCode(65 + option);
 
+    // Light blue answer tiles before answering; green/red after answering.
     final Color fill;
-    final Color edge;
-    final Color letterBg;
+    final Color fg;
     if (showCorrect) {
-      fill = dark ? const Color(0xFF173B30) : const Color(0xFFE2F7E9);
-      edge = C.green;
-      letterBg = C.green;
+      fill = C.answerGreen;
+      fg = Colors.white;
     } else if (wrong) {
-      fill = dark ? const Color(0xFF452831) : const Color(0xFFFFE7E5);
-      edge = C.red;
-      letterBg = C.red;
+      fill = C.answerRed;
+      fg = Colors.white;
+    } else if (answered) {
+      fill = const Color(0xFFF2F8FE);
+      fg = C.navy.withValues(alpha: .55);
     } else {
-      fill = cardColor(context);
-      edge =
-          dark ? Colors.white.withValues(alpha: .10) : const Color(0xFFB9DDF7);
-      letterBg = dark ? const Color(0xFF243D63) : const Color(0xFFE4F2FF);
+      fill = const Color(0xFFEAF5FF);
+      fg = _quizInk;
     }
+
+    final borderColor = showCorrect
+        ? C.answerGreen
+        : wrong
+            ? C.answerRed
+            : _quizSky.withValues(alpha: answered ? .35 : .75);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: Colors.transparent,
+        color: fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: borderColor, width: 1.4),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _selected == null ? () => _choose(option) : null,
           borderRadius: BorderRadius.circular(14),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                  color: edge, width: showCorrect || wrong ? 2 : 1.4),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? .2 : .05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2)),
-              ],
-            ),
             child: Row(children: [
               Container(
                 width: 30,
                 height: 30,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: letterBg, borderRadius: BorderRadius.circular(9)),
+                decoration: const BoxDecoration(
+                    color: Colors.white, shape: BoxShape.circle),
                 child: Text(letter,
-                    style: TextStyle(
-                        color: showCorrect || wrong ? Colors.white : _quizBlue,
+                    style: const TextStyle(
+                        color: C.navy,
                         fontSize: 14,
                         fontWeight: FontWeight.w900)),
               ),
@@ -582,16 +621,15 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
               Expanded(
                 child: Text(question.optionsFor(tagalog)[option],
                     style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: fg,
                         fontSize: 14,
                         height: 1.25,
                         fontWeight: FontWeight.w700)),
               ),
               if (showCorrect)
-                const Icon(Icons.check_circle_rounded,
-                    color: C.green, size: 22),
+                const Icon(Icons.check_rounded, color: Colors.white, size: 22),
               if (wrong)
-                const Icon(Icons.cancel_rounded, color: C.red, size: 22),
+                const Icon(Icons.close_rounded, color: Colors.white, size: 22),
             ]),
           ),
         ),
@@ -601,7 +639,9 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
 
   Widget _feedbackCard(Quiz question, List<String> explanations, bool correct,
       bool tagalog, bool dark) {
-    final chosen = explanations[_selected!];
+    final chosen = tagalog
+        ? _choiceExplanationsTl[_index]![_selected!]
+        : explanations[_selected!];
     final accent = correct ? C.green : C.red;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
@@ -681,7 +721,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
                       fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
-                Text(explanations[question.answer],
+                Text(question.whyFor(tagalog),
                     style: TextStyle(
                         color: subText(context),
                         fontSize: 11.5,
@@ -843,7 +883,7 @@ class _SessionOneQuizScreenState extends State<SessionOneQuizScreen> {
           Expanded(
             child: _MiniStat(
                 icon: Icons.bolt_rounded,
-                value: '$_score/5',
+                value: '$_score/${_questions.length}',
                 label: l10n(context, 'SCORE', 'ISKOR'),
                 color: C.blue),
           ),

@@ -40,8 +40,10 @@ class ChallengeScreen extends StatelessWidget {
                 color: C.blue,
                 onTap: () {
                   AppScope.of(context).click();
-                  go(context, IndividualChallengeScreen(
-                      sessionId: sessionId, stageTitle: 'Challenge'));
+                  go(
+                      context,
+                      IndividualChallengeScreen(
+                          sessionId: sessionId, stageTitle: 'Challenge'));
                 },
               ),
             ),
@@ -51,8 +53,8 @@ class ChallengeScreen extends StatelessWidget {
               child: _ModeCard(
                 emoji: '👥',
                 title: l10n(context, 'PAIR', 'MAGKAPAREHA'),
-                subtitle: l10n(context, 'Share one device',
-                    'Magbahagi sa isang device'),
+                subtitle: l10n(
+                    context, 'Share one device', 'Magbahagi sa isang device'),
                 color: C.orange,
                 onTap: () {
                   AppScope.of(context).click();
