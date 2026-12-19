@@ -20,6 +20,9 @@ class AppState extends ChangeNotifier {
   bool tagalog = false;
   double textScale = 1.0;
 
+  /// Online (class) vs offline (no account, no network) app mode.
+  bool offlineMode = false;
+
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
     // Remove the retired local attempt history.
@@ -42,9 +45,12 @@ class AppState extends ChangeNotifier {
     animation = _p.getBool('animation') ?? true;
     tagalog = _p.getBool('tagalog') ?? false;
     textScale = _p.getDouble('textScale') ?? 1.0;
+    offlineMode = _p.getBool('offlineMode') ?? false;
+    OnlineService.I.syncOfflineMode(offlineMode);
   }
 
   void _save() {
+    OnlineService.I.syncOfflineMode(offlineMode);
     _p.setStringList('completed', completed.map((e) => e.toString()).toList());
     _p.setInt('bestScore', bestScore);
     _p.setInt('challengesDone', challengesDone);
@@ -55,6 +61,7 @@ class AppState extends ChangeNotifier {
     _p.setBool('animation', animation);
     _p.setBool('tagalog', tagalog);
     _p.setDouble('textScale', textScale);
+    _p.setBool('offlineMode', offlineMode);
     notifyListeners();
   }
 
@@ -159,6 +166,12 @@ class AppState extends ChangeNotifier {
 
   void setTextScale(double v) {
     textScale = v;
+    _save();
+  }
+
+  void setOfflineMode(bool v) {
+    if (offlineMode == v) return;
+    offlineMode = v;
     _save();
   }
 

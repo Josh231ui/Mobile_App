@@ -2,21 +2,39 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/session_page_navigation.dart';
 import 'classroom_challenge_screen.dart';
 import 'individual_challenge_screen.dart';
 import 'pair_challenge_screen.dart';
+import 'session_challenge_screen.dart';
 
 /// Challenge tab entry: pick Individual, Pair, or Classroom mode.
 class ChallengeScreen extends StatelessWidget {
   final int? sessionId;
   const ChallengeScreen({super.key, this.sessionId});
 
+  Widget _individual() {
+    final id = sessionId;
+    if (id == null) {
+      return const IndividualChallengeScreen(stageTitle: 'Challenge');
+    }
+    if (id == 8) return const SessionEightChallengeScreen();
+    return SessionChallengeScreen(sessionId: id);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n(context, 'Challenge', 'Hamon')),
+        actions: const [SessionHomeButton()],
       ),
+      bottomNavigationBar: sessionId == null
+          ? null
+          : SessionPageNavigationBar(
+              sessionId: sessionId!,
+              currentPage: SessionPage.challenge,
+            ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
@@ -40,10 +58,7 @@ class ChallengeScreen extends StatelessWidget {
                 color: C.blue,
                 onTap: () {
                   AppScope.of(context).click();
-                  go(
-                      context,
-                      IndividualChallengeScreen(
-                          sessionId: sessionId, stageTitle: 'Challenge'));
+                  go(context, _individual());
                 },
               ),
             ),
@@ -69,10 +84,9 @@ class ChallengeScreen extends StatelessWidget {
                 emoji: '🏫',
                 title: l10n(context, 'CLASSROOM', 'SILID-ARALAN'),
                 subtitle: l10n(
-                  context,
-                  'Teacher projects the game\nTeams answer using cards',
-                  'Ipapakita ng guro ang laro\nSasagot ang mga grupo gamit ang card',
-                ),
+                    context,
+                    'Teacher projects the game\nTeams answer using cards',
+                    'Ipapakita ng guro ang laro\nSasagot ang mga grupo gamit ang card'),
                 color: C.teal,
                 onTap: () {
                   AppScope.of(context).click();

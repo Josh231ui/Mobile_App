@@ -4,6 +4,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'lesson_screen.dart';
+import 'settings_screen.dart';
 
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
@@ -67,6 +68,8 @@ class LearnScreen extends StatelessWidget {
                           ),
                         ]),
                   ),
+                  _ModePill(offline: s.offlineMode),
+                  const SizedBox(width: 8),
                   const Icon(Icons.speed_rounded, color: C.yellow, size: 34),
                 ]),
                 const SizedBox(height: 8),
@@ -132,6 +135,45 @@ class LearnScreen extends StatelessWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _ModePill extends StatelessWidget {
+  final bool offline;
+  const _ModePill({required this.offline});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => go(context, const SettingsScreen()),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(
+            offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+            color: Colors.white,
+            size: 13,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            offline
+                ? l10n(context, 'OFFLINE', 'OFFLINE')
+                : l10n(context, 'ONLINE', 'ONLINE'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .3,
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
