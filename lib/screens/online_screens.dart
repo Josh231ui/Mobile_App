@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/online_service.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'shell.dart';
@@ -71,7 +70,6 @@ class WelcomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             TextButton(
               onPressed: () async {
-                AppScope.of(context).setOfflineMode(true);
                 await OnlineService.I.markWelcomeSeen();
                 if (context.mounted) {
                   goReplace(context, const Shell());
@@ -134,24 +132,18 @@ class _StudentJoinScreenState extends State<StudentJoinScreen> {
     if (s == null) {
       setState(() {
         _busy = false;
-        _error = OnlineService.I.offlineMode
+        _error = OnlineService.I.lastError == null
             ? l10n(
                 context,
-                'Offline mode is on. Switch to Online mode in Settings to join a class.',
-                'Naka-off ang Offline mode. Lumipat sa Online mode sa Settings upang sumali sa klase.')
-            : OnlineService.I.lastError == null
-                ? l10n(
-                    context,
-                    'Class code not found. Check the code with your teacher.',
-                    'Hindi nahanap ang code ng klase. Kumpirmahin sa guro.')
-                : l10n(context, 'Could not connect. Try again.',
-                    'Hindi nag-connect. Subukan muli.');
+                'Class code not found. Check the code with your teacher.',
+                'Hindi nahanap ang code ng klase. Kumpirmahin sa guro.')
+            : l10n(context, 'Could not connect. Try again.',
+                'Hindi nag-connect. Subukan muli.');
       });
       return;
     }
     await OnlineService.I.setStudent(s);
     if (!mounted) return;
-    AppScope.of(context).setOfflineMode(false);
     goReplace(context, const Shell());
   }
 

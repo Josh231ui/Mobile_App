@@ -70,7 +70,6 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const Divider(),
-          const _AppModeCard(),
           const _OnlineCard(),
           const Divider(),
           ListTile(
@@ -115,88 +114,11 @@ class SettingsScreen extends StatelessWidget {
                 Text(l10n(
                     context,
                     'Learn. Move. Accelerate!\n\n'
-                        'Core lessons, simulations, and progress work offline on this device. '
-                        'Switch to Online mode to join a class or open the teacher dashboard.',
-                    'Matuto. Gumalaw. Bumilis!\n\n'
-                        'Gumagana offline sa device na ito ang mga aralin, simulation, at pag-unlad. '
-                        'Lumipat sa Online mode upang sumali sa klase o buksan ang dashboard ng guro.')),
+                        'An offline app for learning acceleration. Everything, including your '
+                        'progress, is stored on this device.',
+                    'Matuto. Gumalaw. Bumilis!\n\nIsang offline na app para matutuhan ang akselerasyon. Naka-save sa device na ito ang lahat, pati ang iyong pag-unlad.')),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// App mode: Online (class) or Offline (no network)
-// ---------------------------------------------------------------------------
-
-class _AppModeCard extends StatelessWidget {
-  const _AppModeCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                s.offlineMode
-                    ? Icons.cloud_off_rounded
-                    : Icons.cloud_done_rounded,
-                color: s.offlineMode ? C.orange : C.teal,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n(context, 'App Mode', 'Mode ng App'),
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment<bool>(
-                  value: false,
-                  icon: const Icon(Icons.cloud_done_rounded),
-                  label: Text(l10n(context, 'Online', 'Online')),
-                ),
-                ButtonSegment<bool>(
-                  value: true,
-                  icon: const Icon(Icons.cloud_off_rounded),
-                  label: Text(l10n(context, 'Offline', 'Offline')),
-                ),
-              ],
-              selected: {s.offlineMode},
-              onSelectionChanged: (v) {
-                if (v.isNotEmpty) s.setOfflineMode(v.first);
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            s.offlineMode
-                ? l10n(
-                    context,
-                    'Offline mode: no internet needed. Lessons, practice, and progress stay on this device; class sync is paused.',
-                    'Offline mode: hindi kailangan ng internet. Nasa device na ito ang mga aralin, pagsasanay, at pag-unlad; naka-pause ang class sync.')
-                : l10n(
-                    context,
-                    'Online mode: join your class or open the teacher dashboard. Lessons and progress still work without internet.',
-                    'Online mode: sumali sa iyong klase o buksan ang dashboard ng guro. Gumagana pa rin ang mga aralin at pag-unlad kahit walang internet.'),
-            style: TextStyle(fontSize: 12, color: subText(context)),
           ),
         ],
       ),
@@ -219,17 +141,6 @@ class _OnlineCardState extends State<_OnlineCard> {
   @override
   Widget build(BuildContext context) {
     if (!SupabaseConfig.configured) return const SizedBox.shrink();
-    final offline = AppScope.of(context).offlineMode;
-    if (offline) {
-      return ListTile(
-        leading: const Icon(Icons.wifi_off_rounded, color: C.orange),
-        title: Text(l10n(context, 'Class sync is paused', 'Naka-pause ang class sync')),
-        subtitle: Text(l10n(
-            context,
-            'Switch to Online mode above to join a class or open the teacher dashboard.',
-            'Lumipat sa Online mode sa itaas upang sumali sa klase o buksan ang dashboard ng guro.')),
-      );
-    }
     final student = OnlineService.I.student;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (student != null && student.classCode.isNotEmpty) ...[

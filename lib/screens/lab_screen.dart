@@ -292,7 +292,7 @@ class _LabScreenState extends State<LabScreen>
                     ),
                   ),
                 ],
-                if (_hasStarted) ...[
+                if (_hasStarted && widget.sessionId != 1) ...[
                   const SizedBox(height: 14),
                   AppCard(
                     child: Column(

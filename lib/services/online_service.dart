@@ -129,15 +129,6 @@ class OnlineService {
 
   bool get online => SupabaseConfig.configured;
 
-  /// True when the learner chose Offline mode: no network calls are made and
-  /// local lessons, practice and progress keep working without internet.
-  bool _offline = false;
-  bool get offlineMode => _offline;
-  void syncOfflineMode(bool value) => _offline = value;
-
-  /// Online features are usable only when configured and not in Offline mode.
-  bool get _active => online && !_offline;
-
   StudentSession? _student;
   StudentSession? get student => _student;
 
@@ -150,9 +141,8 @@ class OnlineService {
 
   /// Call once at app start (after Supabase is initialized).
   Future<void> restore() async {
+    if (!online) return;
     final p = await SharedPreferences.getInstance();
-    // Keep the remembered class login even in Offline mode so switching back
-    // to Online mode resumes the same class.
     _student = StudentSession.fromPrefs(p);
   }
 
@@ -191,24 +181,14 @@ class OnlineService {
     } on PostgrestException catch (e) {
       _lastError = e;
     } catch (e) {
-      // Keep network/other failures too, so the screen can say
-      // "Could not connect" instead of blaming the class code.
-      _lastError = e;
+      _lastError = null;
     }
   }
-
-  static const _noConnection =
-      'Could not connect. Check your internet connection and try again.';
-  static const _offlineMessage =
-      'Offline mode is on. Switch to Online mode in Settings to use online features.';
 
   // ----- teacher auth -----
 
   Future<bool> signInTeacher(String email, String password) async {
-    if (!_active) {
-      _authError = _offlineMessage;
-      return false;
-    }
+    if (!online) return false;
     try {
       await Supabase.instance.client.auth
           .signInWithPassword(email: email, password: password);
@@ -217,17 +197,11 @@ class OnlineService {
     } on AuthException catch (e) {
       _authError = e.message;
       return false;
-    } catch (_) {
-      _authError = _noConnection;
-      return false;
     }
   }
 
   Future<bool> signUpTeacher(String email, String password, String name) async {
-    if (!_active) {
-      _authError = _offlineMessage;
-      return false;
-    }
+    if (!online) return false;
     try {
       await Supabase.instance.client.auth
           .signUp(email: email, password: password, data: {'name': name});
@@ -243,9 +217,6 @@ class OnlineService {
     } on AuthException catch (e) {
       _authError = e.message;
       return false;
-    } catch (_) {
-      _authError = _noConnection;
-      return false;
     }
   }
 
@@ -255,7 +226,7 @@ class OnlineService {
   /// Synchronous flag (may be false right after an app restart, while the
   /// locally saved Supabase session has not been reloaded yet).
   bool get teacherSignedIn =>
-      _active && Supabase.instance.client.auth.currentUser != null;
+      online && Supabase.instance.client.auth.currentUser != null;
 
   /// Email of the signed-in teacher, for the dashboard header/empty state.
   String? get teacherEmail => Supabase.instance.client.auth.currentUser?.email;
@@ -265,7 +236,7 @@ class OnlineService {
   /// login page — this fixes "why do I have to log in again?" on the welcome
   /// screen and in Settings.
   Future<bool> teacherSessionOk() async {
-    if (!_active) return false;
+    if (!online) return false;
     final auth = Supabase.instance.client.auth;
     if (auth.currentUser != null) return true;
     try {
@@ -277,7 +248,7 @@ class OnlineService {
   }
 
   Future<void> signOutTeacher() async {
-    if (!_active) return;
+    if (!online) return;
     await Supabase.instance.client.auth.signOut();
     _teacherClassCache = null;
   }
@@ -285,7 +256,7 @@ class OnlineService {
   Future<Map<String, dynamic>?> createClass(String name) async {
     final client = Supabase.instance.client;
     final uid = client.auth.currentUser?.id;
-    if (!_active || uid == null) return null;
+    if (!online || uid == null) return null;
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
     const digits = '23456789';
     final rnd = DateTime.now().microsecondsSinceEpoch;
@@ -313,7 +284,7 @@ class OnlineService {
   }
 
   Future<StudentSession?> joinClass(String code, String name) async {
-    if (!_active) return null;
+    if (!online) return null;
     final codeClean = code.trim().toUpperCase();
     final nameClean = name.trim();
     if (codeClean.isEmpty || nameClean.isEmpty) return null;
@@ -392,7 +363,7 @@ class OnlineService {
     required int maxScore,
   }) async {
     final s = _student;
-    if (!_active || s == null || s.studentId.isEmpty) return;
+    if (!online || s == null || s.studentId.isEmpty) return;
     await _try(() async {
       await Supabase.instance.client.from('scores').upsert({
         'student_id': s.studentId,
@@ -409,7 +380,7 @@ class OnlineService {
 
   Future<List<TeacherChallenge>> challengesForClass(
       String classId, int sessionId) async {
-    if (!_active) return const [];
+    if (!online) return const [];
     try {
       final rows = await Supabase.instance.client
           .from('challenges')
@@ -428,7 +399,7 @@ class OnlineService {
 
   Future<List<TeacherChallenge>> challengesForCode(
       String code, int sessionId) async {
-    if (!_active) return const [];
+    if (!online) return const [];
     final codeClean = code.trim().toUpperCase();
     // Preferred path: challenges_for_code() resolves the class code on the
     // server, so it still works when classes are owner-readable only.
@@ -458,7 +429,7 @@ class OnlineService {
   }
 
   Future<List<OnlineScore>> scoresForStudent(String studentId) async {
-    if (!_active) return const [];
+    if (!online) return const [];
     try {
       final rows = await Supabase.instance.client
           .from('scores')
@@ -474,7 +445,7 @@ class OnlineService {
   }
 
   Future<List<Map<String, dynamic>>> classWithStudents(String classId) async {
-    if (!_active) return const [];
+    if (!online) return const [];
     try {
       final rows = await Supabase.instance.client
           .from('students')
@@ -490,7 +461,7 @@ class OnlineService {
 
   Future<List<TeacherChallenge>> challengeDisplayForClass(
       String classId) async {
-    if (!_active) return const [];
+    if (!online) return const [];
     try {
       final rows = await Supabase.instance.client
           .from('challenges')
@@ -508,7 +479,7 @@ class OnlineService {
   }
 
   Future<bool> deleteChallenge(String id) async {
-    if (!_active) return false;
+    if (!online) return false;
     try {
       await Supabase.instance.client.from('challenges').delete().eq('id', id);
       return true;
@@ -529,7 +500,7 @@ class OnlineService {
     required String explanation,
     String mode = 'solo',
   }) async {
-    if (!_active) return false;
+    if (!online) return false;
     final base = {
       'session_id': sessionId,
       'title': title,
@@ -562,7 +533,7 @@ class OnlineService {
   /// Best-effort per table so the class is still removed even if a child
   /// table (e.g. scores) has no cascade rule.
   Future<bool> deleteClass(String classId) async {
-    if (!_active) return false;
+    if (!online) return false;
     final client = Supabase.instance.client;
     try {
       await client.from('challenges').delete().eq('class_id', classId);
@@ -599,7 +570,7 @@ class OnlineService {
     required String explanation,
     String mode = 'solo',
   }) async {
-    if (!_active) return false;
+    if (!online) return false;
     final base = {
       'class_id': classId,
       'session_id': sessionId,
@@ -634,7 +605,7 @@ class OnlineService {
   bool lastModeSaveSupported = true;
 
   Future<List<Map<String, dynamic>>> myClasses() async {
-    if (!_active) return const [];
+    if (!online) return const [];
     // Restores a saved session first: right after an app restart the sync
     // flag can still be false, which used to look like "no classes yet".
     if (!await teacherSessionOk()) return const [];

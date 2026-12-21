@@ -36,11 +36,7 @@ class LessonScreen extends StatelessWidget {
       final prerequisite = levels[lesson.difficulty - 2].nameFor(s.tagalog);
       return Scaffold(
         appBar: AppBar(
-            actions: [
-              LanguageSwitchButton(state: s),
-              const SessionHomeButton(),
-            ],
-            title: _headerTitle(context)),
+            actions: const [SessionHomeButton()], title: _headerTitle(context)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -74,10 +70,7 @@ class LessonScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          LanguageSwitchButton(state: s),
-          const SessionHomeButton(),
-        ],
+        actions: const [SessionHomeButton()],
         title: _headerTitle(context),
       ),
       bottomNavigationBar: SessionPageNavigationBar(
@@ -1502,8 +1495,6 @@ class _SessionFiveLessonContent extends StatelessWidget {
         endSpeed: '10 m/s',
       ),
       const SizedBox(height: 10),
-      const _LessonMediaButton(sessionId: 5),
-      const SizedBox(height: 12),
       LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth >= 520) {
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2090,8 +2081,6 @@ class _SessionSixLessonContent extends StatelessWidget {
           }),
           const SizedBox(height: 12),
           _VelocityWorkedExample(),
-          const SizedBox(height: 12),
-          const _LessonMediaButton(sessionId: 6),
         ],
       );
 }
@@ -5034,8 +5023,6 @@ class _SessionSevenContent extends StatelessWidget {
           ),
         ]),
       ),
-      const SizedBox(height: 18),
-      const _LessonMediaButton(sessionId: 7),
     ]);
   }
 }
@@ -5302,13 +5289,7 @@ class _LessonMediaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasComics = sessionId == 1 ||
-        sessionId == 2 ||
-        sessionId == 3 ||
-        sessionId == 5 ||
-        sessionId == 6 ||
-        sessionId == 7;
-    final comicsOnly = hasComics && (sessionId == 5 || sessionId == 7);
+    final hasComics = sessionId == 1 || sessionId == 2;
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
@@ -5351,27 +5332,17 @@ class _LessonMediaButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  comicsOnly
-                      ? Icons.menu_book_rounded
-                      : hasComics
-                          ? Icons.perm_media_rounded
-                          : Icons.play_circle_fill_rounded,
+                  hasComics
+                      ? Icons.perm_media_rounded
+                      : Icons.play_circle_fill_rounded,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   l10n(
                     context,
-                    comicsOnly
-                        ? 'COMICS'
-                        : hasComics
-                            ? 'VIDEOS & COMICS'
-                            : 'VIDEO',
-                    comicsOnly
-                        ? 'MGA KOMIKS'
-                        : hasComics
-                            ? 'MGA VIDEO AT KOMIKS'
-                            : 'VIDEO',
+                    hasComics ? 'VIDEOS & COMICS' : 'VIDEO',
+                    hasComics ? 'MGA VIDEO AT KOMIKS' : 'VIDEO',
                   ),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,

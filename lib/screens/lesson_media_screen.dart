@@ -23,7 +23,6 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
         2 => 'assets/media/session_2_video.mp4',
         3 => 'assets/media/session_3_video.mp4',
         4 => 'assets/media/session_4_video.mp4',
-        6 => 'assets/media/session_6_video.mp4',
         _ => null,
       };
 
@@ -37,30 +36,6 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
             'assets/media/session_2_comic_page_2.png',
             'assets/media/session_2_comic_page_3.png',
             'assets/media/session_2_comic_page_4.png',
-          ],
-        3 => const [
-            'assets/media/session_3_comic_page_1.png',
-            'assets/media/session_3_comic_page_2.png',
-            'assets/media/session_3_comic_page_3.png',
-            'assets/media/session_3_comic_page_4.png',
-            'assets/media/session_3_comic_page_5.png',
-          ],
-        5 => const [
-            'assets/media/session_5_comic_page_1.png',
-            'assets/media/session_5_comic_page_2.png',
-            'assets/media/session_5_comic_page_3.png',
-            'assets/media/session_5_comic_page_4.png',
-          ],
-        6 => const [
-            'assets/media/session_6_comic_page_1.png',
-            'assets/media/session_6_comic_page_2.png',
-            'assets/media/session_6_comic_page_3.png',
-          ],
-        7 => const [
-            'assets/media/session_7_comic_page_1.png',
-            'assets/media/session_7_comic_page_2.png',
-            'assets/media/session_7_comic_page_3.png',
-            'assets/media/session_7_comic_page_4.png',
           ],
         _ => const [],
       };
@@ -82,7 +57,7 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _tabs = TabController(length: _hasComics && _hasMedia ? 2 : 1, vsync: this);
+    _tabs = TabController(length: _hasComics ? 2 : 1, vsync: this);
     _tabs.addListener(_onTabChanged);
     _comicPages = PageController();
     if (_hasMedia) _loadVideo();
@@ -188,7 +163,6 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
   @override
   Widget build(BuildContext context) {
     final hasComics = _hasComics;
-    final hasTabs = hasComics && _hasMedia;
     return PopScope(
       canPop: !_fullscreen,
       onPopInvokedWithResult: (didPop, result) {
@@ -201,15 +175,11 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
                 title: Text(
                   l10n(
                     context,
-                    hasComics
-                        ? (_hasMedia ? 'Videos & Comics' : 'Comics')
-                        : 'Video',
-                    hasComics
-                        ? (_hasMedia ? 'Mga Video at Komiks' : 'Komiks')
-                        : 'Video',
+                    hasComics ? 'Videos & Comics' : 'Video',
+                    hasComics ? 'Mga Video at Komiks' : 'Video',
                   ),
                 ),
-                bottom: hasTabs
+                bottom: hasComics
                     ? TabBar(
                         controller: _tabs,
                         indicatorColor: C.orange,
@@ -228,14 +198,12 @@ class _LessonMediaScreenState extends State<LessonMediaScreen>
                       )
                     : null,
               ),
-              body: hasTabs
+              body: hasComics
                   ? TabBarView(
                       controller: _tabs,
                       children: [_videoTab(), _comicsTab()],
                     )
-                  : hasComics
-                      ? _comicsTab()
-                      : _videoTab(),
+                  : _videoTab(),
             ),
     );
   }

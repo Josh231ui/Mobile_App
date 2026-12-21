@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../data/content.dart';
 import '../theme.dart';
 import 'common.dart';
-import '../screens/challenge_screen.dart';
 import '../screens/force_motion_explore_screen.dart';
 import '../screens/graph_screen.dart';
 import '../screens/individual_challenge_screen.dart';
 import '../screens/lab_screen.dart';
 import '../screens/lesson_screen.dart';
 import '../screens/practice_screen.dart';
+import '../screens/session_challenge_screen.dart';
 import '../screens/session_one_quiz_screen.dart';
 import '../screens/whatif_screen.dart';
 
@@ -63,8 +63,18 @@ class SessionPageNavigationBar extends StatelessWidget {
             ? const SessionEightPracticeScreen()
             : PracticeScreen(sessionId: sessionId);
       case SessionPage.challenge:
-        // Let the learner choose Individual, Pair, or Classroom mode first.
-        destination = ChallengeScreen(sessionId: sessionId);
+        destination = sessionId == 8
+            ? const SessionEightChallengeScreen()
+            : sessionId == 1 ||
+                    sessionId == 2 ||
+                    sessionId == 3 ||
+                    sessionId == 4 ||
+                    sessionId == 5 ||
+                    sessionId == 6 ||
+                    sessionId == 7
+                ? SessionChallengeScreen(sessionId: sessionId)
+                : IndividualChallengeScreen(
+                    sessionId: sessionId, stageTitle: 'Challenge');
       case SessionPage.quiz:
         destination = sessionId == 1
             ? const SessionOneQuizScreen()
