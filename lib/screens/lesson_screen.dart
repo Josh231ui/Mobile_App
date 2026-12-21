@@ -1495,6 +1495,8 @@ class _SessionFiveLessonContent extends StatelessWidget {
         endSpeed: '10 m/s',
       ),
       const SizedBox(height: 10),
+      const _LessonMediaButton(sessionId: 5),
+      const SizedBox(height: 12),
       LayoutBuilder(builder: (context, constraints) {
         if (constraints.maxWidth >= 520) {
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2081,6 +2083,8 @@ class _SessionSixLessonContent extends StatelessWidget {
           }),
           const SizedBox(height: 12),
           _VelocityWorkedExample(),
+          const SizedBox(height: 12),
+          const _LessonMediaButton(sessionId: 6),
         ],
       );
 }
@@ -5023,6 +5027,8 @@ class _SessionSevenContent extends StatelessWidget {
           ),
         ]),
       ),
+      const SizedBox(height: 18),
+      const _LessonMediaButton(sessionId: 7),
     ]);
   }
 }
@@ -5289,7 +5295,13 @@ class _LessonMediaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasComics = sessionId == 1 || sessionId == 2;
+    final hasComics = sessionId == 1 ||
+        sessionId == 2 ||
+        sessionId == 3 ||
+        sessionId == 5 ||
+        sessionId == 6 ||
+        sessionId == 7;
+    final comicsOnly = hasComics && (sessionId == 5 || sessionId == 7);
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
@@ -5332,17 +5344,27 @@ class _LessonMediaButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  hasComics
-                      ? Icons.perm_media_rounded
-                      : Icons.play_circle_fill_rounded,
+                  comicsOnly
+                      ? Icons.menu_book_rounded
+                      : hasComics
+                          ? Icons.perm_media_rounded
+                          : Icons.play_circle_fill_rounded,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   l10n(
                     context,
-                    hasComics ? 'VIDEOS & COMICS' : 'VIDEO',
-                    hasComics ? 'MGA VIDEO AT KOMIKS' : 'VIDEO',
+                    comicsOnly
+                        ? 'COMICS'
+                        : hasComics
+                            ? 'VIDEOS & COMICS'
+                            : 'VIDEO',
+                    comicsOnly
+                        ? 'MGA KOMIKS'
+                        : hasComics
+                            ? 'MGA VIDEO AT KOMIKS'
+                            : 'VIDEO',
                   ),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,

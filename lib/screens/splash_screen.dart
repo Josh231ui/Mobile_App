@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../config/supabase_config.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'online_screens.dart';
@@ -27,18 +28,17 @@ class _SplashScreenState extends State<SplashScreen>
     _pulse = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 1100))
       ..repeat(reverse: true);
-    _checkOnlineGate();
   }
 
   bool _showWelcome = false;
 
-  Future<void> _checkOnlineGate() async {
-    // Always show the role picker ("What are you?") at every app open when
-    // online is available — login first, learn after.
-    if (!mounted) return;
-    setState(() {
-      _showWelcome = SupabaseConfig.configured;
-    });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Online mode opens with the role picker (student / teacher). Offline
+    // mode skips accounts entirely and goes straight to the lessons.
+    _showWelcome =
+        SupabaseConfig.configured && !AppScope.of(context).offlineMode;
   }
 
   @override
